@@ -77,6 +77,12 @@ PREFER_FAST_TIP = (
     "X pak vyhrává co nejrychleji a O, když prohrává, prohru co nejvíc oddaluje.\n"
     "Nezaškrtnuto: každá výhra má 10 a na počtu tahů nezáleží."
 )
+MERGE_SYMMETRIC = "Sloučit symetrické tahy"
+MERGE_SYMMETRIC_TIP = (
+    "Zaškrtnuto: tahy z jednoho uzlu, po kterých vznikne stejná pozice, jen otočená nebo zrcadlená, se prohledají jen jednou.\n"
+    "Zůstane první z nich, ostatní by měly stejnou hodnotu. Hodnota kořene se nezmění, strom je menší.\n"
+    "Z prázdné desky tak zbydou 3 první tahy: roh, hrana a střed."
+)
 SEARCH_GROUP = "Prohledávání"
 NODE_GROUP = "Pozice v uzlu"
 NODE_LAST_MOVE = "Poslední tah: {mark} na {cell}"
@@ -101,6 +107,7 @@ PRESET_WORST_ORDER = "Nejhorší pořadí tahů pro MAX"
 PRESET_LARGE = "Větší strom"
 PRESET_CUSTOM_POSITION = "Vlastní pozice"
 TTT_PRESET_EMPTY_2 = "Prázdná deska, limit 2"
+TTT_PRESET_EMPTY_SYMMETRIC = "Prázdná deska se symetrií, limit 2"
 TTT_PRESET_EMPTY_3 = "Prázdná deska, limit 3"
 TTT_PRESET_DRAW = "Celá hra, končí remízou"
 TTT_PRESET_FORCED_WIN = "Celá hra, X vynutí výhru"

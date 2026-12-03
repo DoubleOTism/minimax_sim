@@ -90,7 +90,8 @@ def test_valid_positions_match_reference():
 
 # Minimax and alpha-beta under both pruning rules and in both move orders give the reference value
 # in every open position with 3 or 4 marks, the positions are chosen by the reference only
-# Alpha-beta may skip nodes, but the value of the root must never change
+# The same holds with symmetric moves merged
+# Alpha-beta may skip nodes and merging may leave out moves, but the value of the root must never change
 @pytest.mark.parametrize("prefer_fast", [False, True])
 def test_search_matches_reference_solver(prefer_fast):
     positions = [
@@ -101,6 +102,7 @@ def test_search_matches_reference_solver(prefer_fast):
     assert len(positions) > 1000
     for cells in positions:
         game = TicTacToe(board(cells), prefer_fast=prefer_fast)
+        merged = TicTacToe(board(cells), prefer_fast=prefer_fast, merge_symmetric=True)
         expected = reference_value(cells, prefer_fast)
         searches = [
             minimax(game, game.initial_state()),
@@ -108,6 +110,8 @@ def test_search_matches_reference_solver(prefer_fast):
             alphabeta(game, game.initial_state(), prune_on_equal=False),
             alphabeta(game, game.initial_state(), prune_on_equal=True, right_to_left=True),
             alphabeta(game, game.initial_state(), prune_on_equal=False, right_to_left=True),
+            minimax(merged, merged.initial_state()),
+            alphabeta(merged, merged.initial_state()),
         ]
         for search in searches:
             _, result = run(search)

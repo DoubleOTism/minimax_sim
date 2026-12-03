@@ -13,7 +13,8 @@ Both parts are optional:
         }
     }
 
-In a position only board is required, depth_limit null means no limit and prefer_fast is true when left out.
+In a position only board is required, depth_limit null means no limit, prefer_fast is true
+and merge_symmetric false when left out.
 """
 
 import json
@@ -108,13 +109,15 @@ BUILT_IN = (
 # Tic-tac-toe position with the settings it is loaded with
 #   board        9 cells row by row, "." is an empty cell, spaces are ignored
 #   depth_limit  None means no limit
-#   prefer_fast  a faster win is worth more, see TicTacToe
+#   prefer_fast      a faster win is worth more, see TicTacToe
+#   merge_symmetric  moves to the same position turned or mirrored are played once, see TicTacToe
 @dataclass(frozen=True, slots=True)
 class BoardPreset:
     name: str
     board: str
     depth_limit: int | None
     prefer_fast: bool = True
+    merge_symmetric: bool = False
 
 
 # Built-in tic-tac-toe presets, the first one is loaded on start
@@ -122,6 +125,8 @@ class BoardPreset:
 TICTACTOE_BUILT_IN = (
     # 82 nodes, alpha-beta visits 36, estimates in all leaves
     BoardPreset(texts.TTT_PRESET_EMPTY_2, "... ... ...", 2),
+    # The same with symmetric moves merged, 16 nodes like the tree in AIMA exercise 5.9
+    BoardPreset(texts.TTT_PRESET_EMPTY_SYMMETRIC, "... ... ...", 2, merge_symmetric=True),
     # 586 nodes, alpha-beta visits 163, a wide tree that shows the saving best
     BoardPreset(texts.TTT_PRESET_EMPTY_3, "... ... ...", 3),
     # O moves, the whole game to the end, a draw
@@ -137,7 +142,7 @@ TICTACTOE_BUILT_IN = (
 FILE_KEYS = {"trees", "tictactoe"}
 
 # Keys a tic-tac-toe position in the file may have
-BOARD_PRESET_KEYS = {"board", "depth_limit", "prefer_fast"}
+BOARD_PRESET_KEYS = {"board", "depth_limit", "prefer_fast", "merge_symmetric"}
 
 
 # Presets of both tabs: trees as pairs of name and text, tic-tac-toe positions as BoardPreset
@@ -181,10 +186,11 @@ def _board_preset(path: str, name: str, value: object) -> BoardPreset:
         raise ValueError(texts.PRESETS_FILE_FORMAT.format(path=path))
     depth_limit = value.get("depth_limit")
     prefer_fast = value.get("prefer_fast", True)
+    merge_symmetric = value.get("merge_symmetric", False)
 
     # bool is a kind of int in Python, so true must not pass as a depth limit
     depth_ok = depth_limit is None or (type(depth_limit) is int and depth_limit >= 1)
-    if not depth_ok or not isinstance(prefer_fast, bool):
+    if not depth_ok or not isinstance(prefer_fast, bool) or not isinstance(merge_symmetric, bool):
         raise ValueError(texts.PRESETS_FILE_FORMAT.format(path=path))
 
     # The position must be one the game accepts, the message says what is wrong with it
@@ -192,4 +198,4 @@ def _board_preset(path: str, name: str, value: object) -> BoardPreset:
         TicTacToe(board_from_text(value["board"]))
     except ValueError as error:
         raise ValueError(texts.PRESETS_FILE_BOARD.format(path=path, name=name, error=error)) from None
-    return BoardPreset(name, value["board"], depth_limit, prefer_fast)
+    return BoardPreset(name, value["board"], depth_limit, prefer_fast, merge_symmetric)

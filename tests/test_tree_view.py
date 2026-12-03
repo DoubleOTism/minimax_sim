@@ -112,8 +112,10 @@ def double_click(view: TreeView, node) -> None:
     QTest.mouseDClick(view.viewport(), Qt.MouseButton.LeftButton, pos=point)
 
 
-# A double click on a tic-tac-toe node draws its board in place of the node, another one gives the node back
-# An expanded node stays expanded through the steps and looks the same as when expanded at the last step
+# A double click on a reached tic-tac-toe node draws its board in place of the node, another one folds it
+# A node the search has not reached cannot be expanded
+# An expanded node stays expanded through the next steps and looks the same as one expanded at the last step
+# Going back to the start folds every expanded node again
 @pytest.mark.parametrize("algorithm", list(Algorithm))
 def test_double_click_expands_node(qt_app, algorithm):
     game = TicTacToe(board("XOX .O. X.."))
@@ -122,7 +124,6 @@ def test_double_click_expands_node(qt_app, algorithm):
     controller.set_algorithm(algorithm)
     controller.to_end()
     last = controller.total_steps - 1
-    controller.seek(-1)
     show_bounds = algorithm is Algorithm.ALPHABETA
 
     def new_view():
@@ -136,11 +137,19 @@ def test_double_click_expands_node(qt_app, algorithm):
     def has_board(view, node):
         return any(isinstance(item, BoardItem) for item in view._shapes[node].childItems())
 
+    # Before the start nothing is reached
+    controller.seek(-1)
     stepped = new_view()
     double_click(stepped, ())
-    double_click(stepped, (0,))
+    assert not has_board(stepped, ())
+
+    # A few steps in the root and its first child are reached, the second child not yet
+    controller.seek(3)
+    stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
+    for node in [(), (0,), (1,)]:
+        double_click(stepped, node)
     assert has_board(stepped, ()) and has_board(stepped, (0,)) and not has_board(stepped, (1,))
-    for position in range(last + 1):
+    for position in range(4, last + 1):
         controller.seek(position)
         stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
 
@@ -150,8 +159,11 @@ def test_double_click_expands_node(qt_app, algorithm):
     assert picture(stepped) == picture(fresh)
 
     double_click(stepped, (0,))
-    double_click(stepped, ())
-    assert not has_board(stepped, ()) and not has_board(stepped, (0,))
+    assert not has_board(stepped, (0,)) and has_board(stepped, ())
+
+    controller.seek(-1)
+    stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
+    assert not has_board(stepped, ())
     assert picture(stepped) == picture(new_view())
 
 

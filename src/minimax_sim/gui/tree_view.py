@@ -15,8 +15,9 @@ and which value it shows. After the last step the optimal line from the root
 is drawn in green.
 Edges carry the label of their move when the game has one, and a game can show
 a bubble with more about a node when the mouse stays over it.
-A game with a picture of its positions lets a double click expand a node,
+A game with a picture of its positions lets a double click expand a node the search has reached,
 the picture is then drawn in place of the node and the edges lead out of it.
+A node the search has not reached, also after going back, is never expanded.
 Colours come from the system theme, so the tree works in light and dark mode.
 """
 
@@ -112,6 +113,9 @@ FRAME_RADIUS = 12
 
 # Free space between an expanded node and its value below it, in pixels
 VALUE_GAP = 2
+
+# Statuses of nodes the search has not gone through, such a node cannot be expanded
+NOT_REACHED = (Status.UNVISITED, Status.PRUNED)
 
 # Free space around the tree, from the centres of the outer nodes to the edge of the scene, in pixels
 # An expanded leaf at the bottom with its value under it must fit in
@@ -215,26 +219,44 @@ class TreeView(QGraphicsView):
                     end = self._position(layout, child)
                     self._labels[child] = self._add_label(start + (end - start) * LABEL_POSITION, label)
 
-        # Nodes last, the value text is a child of the shape, so it hides and shows with it
-        # An expanded node is a frame with the picture of its position
-        for layout_node in layout.nodes.values():
-            node = layout_node.node
-            center = self._position(layout, node)
-            if node in self._expanded:
-                shape = self._add_frame(center, layout_node.is_max, self.node_picture(node))
-            else:
-                rect = QRectF(center.x() - NODE_SIZE / 2, center.y() - NODE_SIZE / 2, NODE_SIZE, NODE_SIZE)
-                shape = scene.addRect(rect) if layout_node.is_max else scene.addEllipse(rect)
-            shape.setData(NODE_KEY, node)
-            self._shapes[node] = shape
-            if node in self._expanded:
-                self._value_patches[node] = self._add_patch(shape)
-            self._values[node] = self._add_value(shape)
+        # Nodes last, so they cover the ends of the edges
+        for node in layout.nodes:
+            self._add_node(node)
+
+    # Create the shape of one node with its value text, the value is a child of the shape,
+    # so it hides and shows with it
+    # An expanded node is a frame with the picture of its position
+    def _add_node(self, node: NodeId) -> None:
+        layout_node = self._layout.nodes[node]
+        center = self._position(self._layout, node)
+        if node in self._expanded:
+            shape = self._add_frame(center, layout_node.is_max, self.node_picture(node))
+        else:
+            rect = QRectF(center.x() - NODE_SIZE / 2, center.y() - NODE_SIZE / 2, NODE_SIZE, NODE_SIZE)
+            shape = self.scene().addRect(rect) if layout_node.is_max else self.scene().addEllipse(rect)
+        shape.setData(NODE_KEY, node)
+        self._shapes[node] = shape
+        if node in self._expanded:
+            self._value_patches[node] = self._add_patch(shape)
+        self._values[node] = self._add_value(shape)
+
+    # Draw one node again after it was expanded or folded, the rest of the tree stays
+    # Its look is forgotten, so the next _update styles it
+    def _redraw_node(self, node: NodeId) -> None:
+        self.scene().removeItem(self._shapes[node])
+        self._value_patches.pop(node, None)
+        self._looks.pop(node, None)
+        self._add_node(node)
 
     # Change only what looks different than at the last step
     # The look of a node is its status, whether it is on the optimal line, its value text and whether it is hidden
     def _update(self, snapshot: Snapshot, show_bounds: bool) -> None:
         statuses = _statuses(self._layout, snapshot)
+
+        # A step back can leave an expanded node unreached again, it folds back into a plain node
+        for node in [node for node in self._expanded if statuses[node] in NOT_REACHED]:
+            self._expanded.remove(node)
+            self._redraw_node(node)
 
         # Optimal line from the root, empty until the run is over
         line = set(snapshot.principal_variation)
@@ -349,16 +371,28 @@ class TreeView(QGraphicsView):
         if event.type() is QEvent.Type.PaletteChange:
             self._rebuild()
 
-    # Called by Qt for a double click, it expands a node with a picture or gives the node back
+    # Called by Qt for a double click, it expands a reached node with a picture or folds it back
+    # Only that node is drawn again, so it is quick also in a large tree
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        event.accept()
         node = self._node_at(event.position().toPoint())
+        if node is None:
+            return
         if node in self._expanded:
             self._expanded.remove(node)
-            self._rebuild()
-        elif node is not None and self.node_picture is not None and self.node_picture(node) is not None:
+        elif self._can_expand(node):
             self._expanded.add(node)
-            self._rebuild()
-        event.accept()
+        else:
+            return
+        self._redraw_node(node)
+        self._update(*self._last_draw)
+
+    # Whether a node can be expanded: the game has a picture of it and the search has reached it
+    def _can_expand(self, node: NodeId) -> bool:
+        look = self._looks.get(node)
+        if look is None or look[0] in NOT_REACHED or self.node_picture is None:
+            return False
+        return self.node_picture(node) is not None
 
     # Build the same tree again and give it the look of the last step
     def _rebuild(self) -> None:

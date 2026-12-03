@@ -117,15 +117,12 @@ class BoardSource(QWidget):
         form.addRow(texts.DEPTH_LIMIT_LABEL, self.depth_box)
         search_column.addLayout(form)
 
-        # A faster win is worth more, see TicTacToe
-        # The question mark next to it explains what it changes
+        # A faster win is worth more and symmetric moves are merged, see TicTacToe
+        # The question marks next to them explain what they change
         self.prefer_fast_box = QCheckBox(texts.PREFER_FAST)
-        self.prefer_fast_box.setToolTip(texts.PREFER_FAST_TIP)
-        prefer_fast_row = QHBoxLayout()
-        prefer_fast_row.addWidget(self.prefer_fast_box)
-        prefer_fast_row.addWidget(help_button(texts.PREFER_FAST_TIP))
-        prefer_fast_row.addStretch()
-        search_column.addLayout(prefer_fast_row)
+        search_column.addLayout(_with_help(self.prefer_fast_box, texts.PREFER_FAST_TIP))
+        self.merge_symmetric_box = QCheckBox(texts.MERGE_SYMMETRIC)
+        search_column.addLayout(_with_help(self.merge_symmetric_box, texts.MERGE_SYMMETRIC_TIP))
 
         load_button = QPushButton(texts.BOARD_LOAD)
         load_button.clicked.connect(self.request_load)
@@ -162,13 +159,17 @@ class BoardSource(QWidget):
     def request_load(self) -> None:
         board = tuple(button.text() for button in self.cells)
         try:
-            game = TicTacToe(board, prefer_fast=self.prefer_fast_box.isChecked())
+            game = TicTacToe(
+                board,
+                prefer_fast=self.prefer_fast_box.isChecked(),
+                merge_symmetric=self.merge_symmetric_box.isChecked(),
+            )
         except ValueError as error:
             self.show_message(str(error))
             return
         self._game = game
         self._depth_limit = self.depth_box.value() or None
-        self.preset_box.setCurrentIndex(self._matching_preset(board, self._depth_limit, game.prefer_fast))
+        self.preset_box.setCurrentIndex(self._matching_preset(board, self._depth_limit, game))
         wins = texts.LEGEND_WINS_FAST if game.prefer_fast else texts.LEGEND_WINS_PLAIN
         self.legend_help.setToolTip(texts.LEGEND.format(wins=wins))
         self.game_requested.emit(game, self._depth_limit)
@@ -222,13 +223,15 @@ class BoardSource(QWidget):
             button.setText(mark)
         self.depth_box.setValue(preset.depth_limit or 0)
         self.prefer_fast_box.setChecked(preset.prefer_fast)
+        self.merge_symmetric_box.setChecked(preset.merge_symmetric)
 
-    # Index of the preset with this position and these settings, -1 shows the custom position
-    def _matching_preset(self, board: Board, depth_limit: int | None, prefer_fast: bool) -> int:
-        wanted = (board, depth_limit, prefer_fast)
+    # Index of the preset with this position and the settings of the game, -1 shows the custom position
+    def _matching_preset(self, board: Board, depth_limit: int | None, game: TicTacToe) -> int:
+        wanted = (board, depth_limit, game.prefer_fast, game.merge_symmetric)
         for index in range(self.preset_box.count()):
             preset = self.preset_box.itemData(index)
-            if (board_from_text(preset.board), preset.depth_limit, preset.prefer_fast) == wanted:
+            settings = (board_from_text(preset.board), preset.depth_limit, preset.prefer_fast, preset.merge_symmetric)
+            if settings == wanted:
                 return index
         return -1
 
@@ -248,5 +251,15 @@ def _centered(layout: QLayout) -> QHBoxLayout:
     row = QHBoxLayout()
     row.addStretch()
     row.addLayout(layout)
+    row.addStretch()
+    return row
+
+
+# Check box with its explanation in the tooltip and in a question mark next to it, in a row
+def _with_help(box: QCheckBox, tip: str) -> QHBoxLayout:
+    box.setToolTip(tip)
+    row = QHBoxLayout()
+    row.addWidget(box)
+    row.addWidget(help_button(tip))
     row.addStretch()
     return row

@@ -77,6 +77,12 @@ PREFER_FAST_TIP = (
     "X then wins as fast as possible and O, when losing, puts the loss off as long as it can.\n"
     "Unchecked: every win is worth 10, the number of moves does not matter."
 )
+MERGE_SYMMETRIC = "Merge symmetric moves"
+MERGE_SYMMETRIC_TIP = (
+    "Checked: moves from one node that lead to the same position, only turned or mirrored, are searched once.\n"
+    "The first of them stays, the others would have the same value. The value of the root does not change, the tree is smaller.\n"
+    "From the empty board only 3 first moves are left: a corner, an edge and the centre."
+)
 SEARCH_GROUP = "Search"
 NODE_GROUP = "Position in the node"
 NODE_LAST_MOVE = "Last move: {mark} on {cell}"
@@ -101,6 +107,7 @@ PRESET_WORST_ORDER = "Worst move order for MAX"
 PRESET_LARGE = "Larger tree"
 PRESET_CUSTOM_POSITION = "Custom position"
 TTT_PRESET_EMPTY_2 = "Empty board, depth limit 2"
+TTT_PRESET_EMPTY_SYMMETRIC = "Empty board with symmetry, depth limit 2"
 TTT_PRESET_EMPTY_3 = "Empty board, depth limit 3"
 TTT_PRESET_DRAW = "Whole game, ends in a draw"
 TTT_PRESET_FORCED_WIN = "Whole game, X forces a win"

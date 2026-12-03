@@ -55,7 +55,7 @@ def test_file_presets_are_appended(tmp_path):
         "trees": {"A": "((1 2) (3))", "B": "(5 6)"},
         "tictactoe": {
             "Corners": {"board": "X.. .O. ..X", "depth_limit": None},
-            "Empty": {"board": "... ... ...", "depth_limit": 2, "prefer_fast": False},
+            "Empty": {"board": "... ... ...", "depth_limit": 2, "prefer_fast": False, "merge_symmetric": True},
         },
     }
     path.write_text(json.dumps(content), encoding="utf-8")
@@ -64,7 +64,7 @@ def test_file_presets_are_appended(tmp_path):
     assert loaded.trees[len(presets.BUILT_IN) :] == [("A", "((1 2) (3))"), ("B", "(5 6)")]
     assert loaded.boards[len(presets.TICTACTOE_BUILT_IN) :] == [
         presets.BoardPreset("Corners", "X.. .O. ..X", None, True),
-        presets.BoardPreset("Empty", "... ... ...", 2, False),
+        presets.BoardPreset("Empty", "... ... ...", 2, False, True),
     ]
 
 
@@ -78,7 +78,7 @@ def test_file_with_one_part(tmp_path):
 
 
 # A missing file, broken JSON, a wrong structure or a position the game refuses
-# Stop the app with a clear message
+# stop the app with a clear message
 @pytest.mark.parametrize(
     "content",
     [
@@ -94,6 +94,7 @@ def test_file_with_one_part(tmp_path):
         '{"tictactoe": {"A": {"board": "... ... ...", "depth_limit": 0}}}',
         '{"tictactoe": {"A": {"board": "... ... ...", "depth_limit": true}}}',
         '{"tictactoe": {"A": {"board": "... ... ...", "prefer_fast": "yes"}}}',
+        '{"tictactoe": {"A": {"board": "... ... ...", "merge_symmetric": 1}}}',
         '{"tictactoe": {"A": {"board": "XX. ... ..."}}}',
         '{"tictactoe": {"A": {"board": "X.."}}}',
     ],
@@ -109,8 +110,17 @@ def test_bad_file_is_reported(tmp_path, content):
 # Every tic-tac-toe preset is a valid position and its tree can be drawn
 def test_tictactoe_presets_can_be_drawn():
     for preset in presets.TICTACTOE_BUILT_IN:
-        game = TicTacToe(board_from_text(preset.board), prefer_fast=preset.prefer_fast)
+        game = TicTacToe(
+            board_from_text(preset.board), prefer_fast=preset.prefer_fast, merge_symmetric=preset.merge_symmetric
+        )
         assert layout(game, game.initial_state(), preset.depth_limit) is not None, preset.name
+
+
+# The symmetry preset is the tree of AIMA exercise 5.9: the root, 3 first moves and 12 positions after them
+def test_symmetric_preset():
+    preset = next(p for p in presets.TICTACTOE_BUILT_IN if p.name == texts.TTT_PRESET_EMPTY_SYMMETRIC)
+    game = TicTacToe(board_from_text(preset.board), merge_symmetric=preset.merge_symmetric)
+    assert len(layout(game, game.initial_state(), preset.depth_limit).nodes) == 16
 
 
 # The faster win preset: X wins at once, without the faster win scoring the optimal line is longer

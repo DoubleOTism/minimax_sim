@@ -11,6 +11,9 @@ A cell holds "X", "O" or "" when it is empty.
 X always starts and is MAX, O is MIN. Who is on the move follows from the board,
 so a position where O moves is the same game seen from the other player.
 A move is the index of the empty cell to play.
+
+The board can be turned and mirrored in 8 ways, the symmetries of the square.
+A position turned or mirrored has the same value, so the search can merge such moves.
 """
 
 from collections.abc import Sequence
@@ -33,6 +36,26 @@ LINES = (
 # Value of a win, always higher than any value of the heuristic
 WIN_VALUE = 10
 
+# Cell that moves into each place when the board is turned a quarter clockwise
+ROTATE = (6, 3, 0, 7, 4, 1, 8, 5, 2)
+
+# Cell that moves into each place when the board is mirrored left to right
+MIRROR = (2, 1, 0, 5, 4, 3, 8, 7, 6)
+
+
+# The 8 symmetries of the square in the same form, four quarter turns and each of them mirrored
+def _symmetries() -> tuple[tuple[int, ...], ...]:
+    result = []
+    turned = tuple(range(9))
+    for _ in range(4):
+        result.append(turned)
+        result.append(tuple(turned[cell] for cell in MIRROR))
+        turned = tuple(turned[cell] for cell in ROTATE)
+    return tuple(result)
+
+
+SYMMETRIES = _symmetries()
+
 
 # Board from text, 9 characters row by row, "." is an empty cell, spaces are ignored
 #   board_from_text("X.. .O. ..X")
@@ -51,11 +74,17 @@ def winner(board: Board) -> str | None:
     return marks.pop() if marks else None
 
 
+# One board for all positions that differ only by a turn or a mirror, the smallest of the 8
+def canonical(board: Board) -> Board:
+    return min(tuple(board[cell] for cell in symmetry) for symmetry in SYMMETRIES)
+
+
 # Rules of tic-tac-toe, the search can start from any valid position
-#   prefer_fast  a faster win is worth more, each empty cell left adds 1 to WIN_VALUE
+#   prefer_fast      a faster win is worth more, each empty cell left adds 1 to WIN_VALUE
+#   merge_symmetric  of the moves that lead to the same position turned or mirrored only the first is played
 class TicTacToe:
     # The starting position must be reachable in a real game
-    def __init__(self, board: Sequence[str] = EMPTY_BOARD, prefer_fast: bool = True) -> None:
+    def __init__(self, board: Sequence[str] = EMPTY_BOARD, prefer_fast: bool = True, merge_symmetric: bool = False) -> None:
         board = tuple(board)
         x_count, o_count = board.count("X"), board.count("O")
         if len(board) != 9 or x_count + o_count + board.count("") != 9:
@@ -71,6 +100,7 @@ class TicTacToe:
             raise ValueError(texts.TTT_MOVE_AFTER_WIN)
         self.board = board
         self.prefer_fast = prefer_fast
+        self.merge_symmetric = merge_symmetric
 
     # The position the game was created with
     def initial_state(self) -> Board:
@@ -81,8 +111,20 @@ class TicTacToe:
         return state.count("X") == state.count("O")
 
     # Empty cells from the top left corner
+    # With merge_symmetric a move is left out when an earlier one leads to the same position turned or mirrored
+    # Both positions have the same value, so the value of the node does not change
     def moves(self, state: Board) -> list[int]:
-        return [cell for cell in range(9) if not state[cell]]
+        cells = [cell for cell in range(9) if not state[cell]]
+        if not self.merge_symmetric:
+            return cells
+        seen = set()
+        kept = []
+        for cell in cells:
+            position = canonical(self.apply(state, cell))
+            if position not in seen:
+                seen.add(position)
+                kept.append(cell)
+        return kept
 
     # Board with the mark of the player on the move in the chosen cell
     def apply(self, state: Board, move: int) -> Board:

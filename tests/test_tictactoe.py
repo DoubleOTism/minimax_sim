@@ -5,7 +5,7 @@ Tests for tic-tac-toe and the search over it.
 import pytest
 
 from minimax_sim.core.events import Leaf, LeafReason
-from minimax_sim.core.games.tictactoe import TicTacToe, winner
+from minimax_sim.core.games.tictactoe import EMPTY_BOARD, SYMMETRIES, TicTacToe, canonical, winner
 from minimax_sim.core.search import alphabeta, minimax
 from tests.helpers import board, leaves, principal_variation, run, visited
 
@@ -84,7 +84,7 @@ def test_win_in_one():
     assert visited(events) == 36
 
 
-# Empty board ends in a draw, alpha-beta without the faster win preference
+# Empty board ends in a draw, the counts match the reference from the old prototype
 def test_empty_board_alphabeta():
     game = TicTacToe(prefer_fast=False)
     events, result = run(alphabeta(game, game.initial_state()))
@@ -131,3 +131,34 @@ def test_alphabeta_right_to_left(text, depth_limit, left_nodes, right_nodes):
     assert left.value == right.value
     assert visited(left_events) == left_nodes
     assert visited(right_events) == right_nodes
+
+
+# The 8 symmetries are different reorderings of the cells, a turned or mirrored board has the same canonical form
+def test_symmetries():
+    assert len(set(SYMMETRIES)) == 8
+    assert all(sorted(symmetry) == list(range(9)) for symmetry in SYMMETRIES)
+    assert canonical(board("X.. ... ...")) == canonical(board("... ... ..X"))
+    assert canonical(board("X.. ... ...")) == canonical(board("..X ... ..."))
+    assert canonical(board("X.. ... ...")) != canonical(board(".X. ... ..."))
+
+
+# With merged symmetric moves the empty board has a corner, an edge and the centre,
+# after X in the centre O has a corner and an edge, and there are 12 positions after two moves
+def test_merge_symmetric_moves():
+    game = TicTacToe(merge_symmetric=True)
+    empty = game.initial_state()
+    assert game.moves(empty) == [0, 1, 4]
+    assert game.moves(game.apply(empty, 4)) == [0, 1]
+    assert sum(len(game.moves(game.apply(empty, move))) for move in game.moves(empty)) == 12
+
+
+# Whole games from the empty board, 255 168 is the known number of tic-tac-toe games
+# and 26 830 the known number when symmetric positions are counted once
+def test_number_of_games():
+    def games(game, state):
+        if game.is_terminal(state):
+            return 1
+        return sum(games(game, game.apply(state, move)) for move in game.moves(state))
+
+    assert games(TicTacToe(), EMPTY_BOARD) == 255168
+    assert games(TicTacToe(merge_symmetric=True), EMPTY_BOARD) == 26830
