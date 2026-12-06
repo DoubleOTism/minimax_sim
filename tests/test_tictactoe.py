@@ -153,8 +153,9 @@ def test_merge_symmetric_moves():
 
 
 # Whole games from the empty board, 255 168 is the known number of tic-tac-toe games
-# and 26 830 the known number when symmetric positions are counted once
+# and 26 830 is what merging symmetric moves leaves, our own count
 def test_number_of_games():
+    # Number of finished games below a state
     def games(game, state):
         if game.is_terminal(state):
             return 1

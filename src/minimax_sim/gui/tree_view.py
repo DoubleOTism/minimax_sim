@@ -124,6 +124,7 @@ TREE_MARGIN = 64
 
 # Scrollable view of the tree, MAX nodes are squares and MIN nodes are circles
 class TreeView(QGraphicsView):
+    # Empty view, draw() puts a tree in it
     def __init__(self) -> None:
         super().__init__()
         self.setScene(QGraphicsScene(self))

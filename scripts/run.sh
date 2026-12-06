@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 # export MINIMAX_MAX_EVENTS=2000000
 
 # Trees with more nodes than this are not drawn
-# export MINIMAX_MAX_DRAWN_NODES=10000
+# export MINIMAX_MAX_DRAWN_NODES=100000
 
 # How the window opens: window, maximized or fullscreen
 # export MINIMAX_WINDOW_MODE=maximized

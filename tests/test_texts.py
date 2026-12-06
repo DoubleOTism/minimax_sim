@@ -7,10 +7,12 @@ import string
 from minimax_sim.texts import cs, en
 
 
+# Names of all texts in a language module
 def names(module) -> set[str]:
     return {n for n in vars(module) if n.isupper()}
 
 
+# Names of the {placeholders} in one text
 def placeholders(text: str) -> set[str]:
     return {field for _, field, _, _ in string.Formatter().parse(text) if field}
 

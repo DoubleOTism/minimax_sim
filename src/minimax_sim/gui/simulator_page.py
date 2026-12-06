@@ -32,6 +32,7 @@ class SimulatorPage(QWidget):
     # Sent after a new game was loaded, the window then refreshes the toolbar and the status bar
     loaded = Signal()
 
+    # Page around one game input, the first game is loaded right away
     def __init__(self, source: QWidget) -> None:
         super().__init__()
         self.controller = Controller()

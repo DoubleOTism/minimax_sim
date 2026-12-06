@@ -1,5 +1,7 @@
 # minimax_sim
 
+[English version](readme.en.md)
+
 Simulátor minimaxu a alfa-beta prořezávání. Semestrální práce 4IZ504.
 
 Python 3.12+ a PySide6. Testováno na Arch Linuxu + KDE Plasma + Wayland a na Windows (včetně instalace Pythonu skriptem).
@@ -13,7 +15,7 @@ sudo pacman -S pyside6
 ./scripts/run.sh --system
 ```
 
-S Pythonem z pipu (vytvoří `.venv`, stačí jednou):
+S PySide6 z pipu ve virtuálním prostředí (vytvoří `.venv`, stačí jednou):
 
 ```sh
 ./scripts/setup.sh
@@ -47,15 +49,17 @@ Skripty jsou napsané v PowerShellu (`scripts\windows\setup.ps1`, `scripts\windo
 
 Šipky krokují, Home a End skočí na začátek a konec, mezerník spustí přehrávání. Ctrl + kolečko přibližuje, Ctrl + 0 přizpůsobí strom oknu, F9 schová panel.
 
-Vlastní strom se zadává v panelu vpravo v Rosenově zápisu a načte se přes Ctrl + Enter:
+## Vlastní stromy a pozice
+
+Strom se zapisuje v Rosenově zápisu, vnitřní uzel je seznam potomků v závorkách a list je číslo:
 
 ```
 ( (((3 17) (2 12)) ((15) (25 0))) (((2 5) (3)) ((2 14))) )
 ```
 
-## Vlastní předvolby
+Jednorázově se strom vloží do panelu vpravo a načte přes Ctrl + Enter. Pozice piškvorek se naklikne na desce a načte tlačítkem Načíst pozici.
 
-Vlastní stromy i pozice piškvorek se dají přidat do JSON souboru, vzor je v `presets.example.json`:
+Aby se strom nebo pozice nabízely v předvolbách při každém spuštění, dají se přidat do JSON souboru, vzor je v `presets.example.json`:
 
 ```json
 {
@@ -73,7 +77,7 @@ Vlastní stromy i pozice piškvorek se dají přidat do JSON souboru, vzor je v 
 }
 ```
 
-Obě části jsou nepovinné. V `trees` je strom zapsaný stejně jako v panelu. V `tictactoe` je pozice piškvorek:
+Obě části jsou nepovinné. V `trees` je strom v Rosenově zápisu jako výše. V `tictactoe` je pozice piškvorek:
 
 - `board` je deska po řádcích, `.` je prázdné pole, mezery se ignorují
 - `depth_limit` je limit hloubky, `null` znamená bez limitu
@@ -91,7 +95,7 @@ sudo pacman -S python-pytest
 PYTHONPATH=src python -m pytest
 ```
 
-S Pythonem z pipu:
+Ve virtuálním prostředí `.venv`:
 
 ```sh
 .venv/bin/python -m pytest
@@ -102,3 +106,11 @@ Na Windows:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+## Dokumentace
+
+Jak je simulátor postavený, jak spolu části kódu komunikují a jak přidat novou hru nebo algoritmus, popisuje technický manuál v [`docs/manual.md`](docs/manual.md).
+
+## Licence
+
+MIT, viz [`LICENSE`](LICENSE).

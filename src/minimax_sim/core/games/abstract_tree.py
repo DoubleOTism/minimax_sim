@@ -20,6 +20,7 @@ type Tree = float | tuple["Tree", ...]
 
 # Parsing error that remembers where in the text it happened
 class ParseError(ValueError):
+    # Message for the user and the position in the text where parsing failed
     def __init__(self, message: str, pos: int) -> None:
         super().__init__(message)
         self.pos = pos

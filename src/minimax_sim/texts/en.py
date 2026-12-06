@@ -116,7 +116,7 @@ PRESETS_FILE_UNREADABLE = "Cannot read the presets file {path}: {error}"
 PRESETS_FILE_FORMAT = (
     "The presets file {path} must contain an object with the parts trees and tictactoe. "
     "In trees each name has a tree as text, in tictactoe a position as an object with the keys "
-    "board, depth_limit and prefer_fast"
+    "board, depth_limit, prefer_fast and merge_symmetric"
 )
 PRESETS_FILE_BOARD = "Preset {name!r} in the file {path} has a wrong position: {error}"
 PANEL_TOGGLE = "Hide or show the panel (F9)"
@@ -133,7 +133,7 @@ STATS_UNKNOWN = "?"
 
 
 # gui: explanation of the current step
-STEP_GROUP = "What happens"
+STEP_GROUP = "Current step"
 STEP_NOT_STARTED = "The search has not started yet, a step forward starts it."
 PLAYER_MAX = "MAX"
 PLAYER_MIN = "MIN"
@@ -161,5 +161,5 @@ NARRATE_PARENT_KEEPS = "The parent {parent} picks {goal} value. {value} is {comp
 NARRATE_PARENT_SAME = "The parent {parent} picks {goal} value. It already has {value}, nothing changes."
 NARRATE_ALPHA = "α = {alpha}, MAX has that much for sure."
 NARRATE_BETA = "β = {beta}, MIN gives the opponent no more."
-NARRATE_PRUNE_MAX = "α = {alpha} ≥ β = {beta}, the rest of the node is skipped. MAX has at least {alpha} here, MIN higher up has {beta} for sure elsewhere and never lets the game in here."
-NARRATE_PRUNE_MIN = "α = {alpha} ≥ β = {beta}, the rest of the node is skipped. MIN gives at most {beta} here, MAX higher up has {alpha} for sure elsewhere and never goes in here."
+NARRATE_PRUNE_MAX = "α = {alpha} ≥ β = {beta}, the rest of the node is skipped. MAX has at least {alpha} here, but MIN above it can get {beta} elsewhere, so it never lets the game in here."
+NARRATE_PRUNE_MIN = "α = {alpha} ≥ β = {beta}, the rest of the node is skipped. MIN gives at most {beta} here, but MAX above it can get {alpha} elsewhere, so it never goes in here."

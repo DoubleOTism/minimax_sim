@@ -26,6 +26,7 @@ ITEM_CELL_SIZE = 30
 
 # Read-only 3x3 board drawn by hand, cell_size is the side of one cell in pixels
 class BoardView(QWidget):
+    # Empty board of the given cell size, show_board() puts a position in it
     def __init__(self, cell_size: int) -> None:
         super().__init__()
         self.cell_size = cell_size
@@ -48,6 +49,7 @@ class BoardView(QWidget):
 
 # The same board as an item of the search tree, drawn in place of an expanded node
 class BoardItem(QGraphicsItem):
+    # Item with one fixed position, last_move is the cell to highlight
     def __init__(self, board: Board, last_move: int | None) -> None:
         super().__init__()
         self._board = board

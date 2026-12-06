@@ -38,6 +38,7 @@ SPEED_SLIDER_WIDTH = 120
 
 # The top-level window with the simulator tabs
 class MainWindow(QMainWindow):
+    # Both tabs, the toolbar at the bottom and the status bar
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(texts.APP_TITLE)
@@ -242,6 +243,7 @@ class MainWindow(QMainWindow):
     def _stop_playing(self) -> None:
         self.play_action.setChecked(False)
 
+    # New speed from the slider, also a running playback goes on at it
     def _speed_changed(self) -> None:
         self.play_timer.setInterval(self._step_interval())
 
@@ -267,21 +269,25 @@ class MainWindow(QMainWindow):
         self._page().controller.set_right_to_left(self.order_box.currentData())
         self._refresh()
 
+    # Back before the first step
     def _to_start(self) -> None:
         self._stop_playing()
         self._page().controller.to_start()
         self._refresh()
 
+    # One step back
     def _step_back(self) -> None:
         self._stop_playing()
         self._page().controller.step_back()
         self._refresh()
 
+    # One step forward
     def _step_forward(self) -> None:
         self._stop_playing()
         self._page().controller.step_forward()
         self._refresh()
 
+    # To the last step of the run
     def _to_end(self) -> None:
         self._stop_playing()
         self._page().controller.to_end()

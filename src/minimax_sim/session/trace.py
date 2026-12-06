@@ -13,6 +13,7 @@ from minimax_sim.core.search import Search, SearchResult
 #   result    set when the search ends normally
 #   error     set when the event limit stops the search
 class Trace:
+    # Nothing is read yet, max_events is the safety cap
     def __init__(self, gen: Search, max_events: int = config.MAX_EVENTS) -> None:
         self._gen = gen
         self._max = max_events

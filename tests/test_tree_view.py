@@ -126,6 +126,7 @@ def test_double_click_expands_node(qt_app, algorithm):
     last = controller.total_steps - 1
     show_bounds = algorithm is Algorithm.ALPHABETA
 
+    # View that draws the tree at the current step from scratch
     def new_view():
         view = TreeView()
         view.node_picture = lambda node: BoardItem(controller.node_state(node), controller.node_move(node))
@@ -134,6 +135,7 @@ def test_double_click_expands_node(qt_app, algorithm):
         view.draw(controller.layout(), controller.snapshot(), show_bounds)
         return view
 
+    # Whether a node is drawn expanded, as a board
     def has_board(view, node):
         return any(isinstance(item, BoardItem) for item in view._shapes[node].childItems())
 

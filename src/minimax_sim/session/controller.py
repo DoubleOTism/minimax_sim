@@ -26,6 +26,7 @@ class Algorithm(Enum):
 # Holds one loaded position, one search run over it and the current step
 #   position  index of the last applied event, -1 means before the first one
 class Controller:
+    # Nothing loaded yet, load() gives it a position
     def __init__(self) -> None:
         self.game: Game | None = None
         self.state = None
@@ -102,12 +103,15 @@ class Controller:
         self._trace.ensure(i + 1)
         self.position = max(-1, min(i, len(self._trace) - 1))
 
+    # One step forward, nothing happens after the last one
     def step_forward(self) -> None:
         self.seek(self.position + 1)
 
+    # One step back, nothing happens before the first one
     def step_back(self) -> None:
         self.seek(self.position - 1)
 
+    # Back before the first step
     def to_start(self) -> None:
         self.seek(-1)
 

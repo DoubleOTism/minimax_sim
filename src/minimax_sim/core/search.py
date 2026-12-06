@@ -63,6 +63,7 @@ def minimax(game: Game, state, depth_limit: int | None = None, *, right_to_left:
     return (yield from _minimax(game, state, depth_limit, (), 0, right_to_left))
 
 
+# One node of minimax, yields its events and returns its value and best move
 def _minimax(
     game: Game, state, depth_limit: int | None, node: NodeId, depth: int, right_to_left: bool
 ) -> Search:

@@ -5,19 +5,25 @@ Launched by scripts/run.sh, or directly with python -m minimax_sim
 """
 
 import sys
+from pathlib import Path
 
 import PySide6
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from minimax_sim import config
 from minimax_sim.gui import theme
 from minimax_sim.gui.main_window import MainWindow
 
+# Window icon
+ICON = Path(__file__).with_name("icon.svg")
+
 
 # Start the Qt application and show the main window
 def main() -> int:
     app = QApplication(sys.argv)
     app.setDesktopFileName("minimax-sim")
+    app.setWindowIcon(QIcon(str(ICON)))
     theme.apply(app, config.THEME)
 
     # Which display backend Qt picked, useful when something looks wrong.

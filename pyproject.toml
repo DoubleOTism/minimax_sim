@@ -16,6 +16,9 @@ dev = ["pytest", "ruff"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+minimax_sim = ["icon.svg"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
