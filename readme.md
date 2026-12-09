@@ -8,17 +8,25 @@ Python 3.12+ a PySide6. Testováno na Arch Linuxu + KDE Plasma + Wayland a na Wi
 
 ## Stažení
 
-Hotová sestavení jsou v [Releases](https://github.com/DoubleOTism/minimax_sim/releases), nic se neinstaluje:
+Hotové soubory pro Windows a Linux jsou v [Releases](https://github.com/DoubleOTism/minimax_sim/releases). Python ani nic jiného není potřeba.
 
-- Windows: `minimax_sim.exe`, spustí se dvojklikem. Exe není podepsané, takže Windows při prvním spuštění ukážou SmartScreen. Spustí se přes „Další informace“ a „Přesto spustit“.
-- Linux: `minimax_sim-linux`, před prvním spuštěním `chmod +x minimax_sim-linux`. Potřebuje glibc 2.35 a novější (Ubuntu 22.04, Debian 12 a novější). Na X11 může chybět `libxcb-cursor0` (Ubuntu, Debian) nebo `xcb-util-cursor` (Arch).
+Na Windows se `minimax_sim.exe` spustí dvojklikem. Exe není podepsané, při prvním spuštění se proto ukáže SmartScreen, spustí se přes Další informace a Přesto spustit.
 
-Soubor se při každém spuštění nejdřív rozbalí do dočasné složky, start proto pár sekund trvá. Sestavení používá výchozí nastavení z `config.py`, jiné hodnoty jdou nastavit proměnnými prostředí jako v `scripts/run.sh`.
-
-Sestavení vznikne samo po pushnutí tagu `v*` (třeba `v1.0`) na GitHub, viz `.github/workflows/release.yml`. Ručně jde stejné sestavení udělat pro systém, na kterém se spouští:
+Na Linuxu:
 
 ```sh
-pip install . zstandard
+chmod +x minimax_sim-linux
+./minimax_sim-linux
+```
+
+Potřebuje glibc 2.35 nebo novější (Ubuntu 22.04, Debian 12). Na X11 může chybět `libxcb-cursor0`.
+
+Start trvá pár sekund, soubor se nejdřív rozbalí do dočasné složky.
+
+Soubory vzniknou samy po pushnutí tagu `v*`, viz `.github/workflows/release.yml`. Ručně pro systém, na kterém se spouští:
+
+```sh
+pip install .
 cd deploy
 pyside6-deploy -c pysidedeploy.spec -f
 ```

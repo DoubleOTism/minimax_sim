@@ -10,17 +10,25 @@ The interface is in Czech by default. For English, uncomment `MINIMAX_LANG=en` i
 
 ## Download
 
-Ready builds are in [Releases](https://github.com/DoubleOTism/minimax_sim/releases), nothing is installed:
+Ready files for Windows and Linux are in [Releases](https://github.com/DoubleOTism/minimax_sim/releases). No Python or anything else is needed.
 
-- Windows: `minimax_sim.exe`, starts with a double click. The exe is not signed, so Windows shows SmartScreen the first time. Run it through "More info" and "Run anyway".
-- Linux: `minimax_sim-linux`, run `chmod +x minimax_sim-linux` before the first start. Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and newer). On X11 `libxcb-cursor0` (Ubuntu, Debian) or `xcb-util-cursor` (Arch) may be missing.
+On Windows `minimax_sim.exe` starts with a double click. The exe is not signed, so SmartScreen shows up the first time, run it through More info and Run anyway.
 
-The file unpacks itself into a temporary folder at every start, so starting takes a few seconds. The builds use the defaults from `config.py`, other values are set with environment variables as in `scripts/run.sh`, for English set `MINIMAX_LANG=en`.
-
-A build is made automatically when a `v*` tag (for example `v1.0`) is pushed to GitHub, see `.github/workflows/release.yml`. The same build can be made by hand for the system it runs on:
+On Linux:
 
 ```sh
-pip install . zstandard
+chmod +x minimax_sim-linux
+./minimax_sim-linux
+```
+
+Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12). On X11 `libxcb-cursor0` may be missing.
+
+Starting takes a few seconds, the file first unpacks itself into a temporary folder. The builds start in Czech, for English set `MINIMAX_LANG=en` in the environment.
+
+The files are built when a `v*` tag is pushed, see `.github/workflows/release.yml`. By hand, for the system it runs on:
+
+```sh
+pip install .
 cd deploy
 pyside6-deploy -c pysidedeploy.spec -f
 ```

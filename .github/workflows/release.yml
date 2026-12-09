@@ -12,7 +12,7 @@ permissions:
 
 env:
   PYTHON_VERSION: "3.13"
-  # pyside6-deploy of this version picks the Nuitka version that works with it
+  # Nuitka in deploy/pysidedeploy.spec is the version this PySide6 asks for
   PYSIDE_VERSION: "6.12.1"
 
 jobs:
@@ -40,9 +40,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y patchelf ccache
 
-      # zstandard lets Nuitka compress the single file
+      # pyside6-deploy then installs Nuitka from deploy/pysidedeploy.spec
       - name: Install the app
-        run: pip install . "PySide6==${{ env.PYSIDE_VERSION }}" zstandard
+        run: pip install . "PySide6==${{ env.PYSIDE_VERSION }}"
 
       - name: Windows icon and no console window
         if: runner.os == 'Windows'
@@ -81,8 +81,9 @@ jobs:
           path: assets
           merge-multiple: true
 
+      # The text of the release is the message of the annotated tag
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+        run: gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-from-tag

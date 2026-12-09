@@ -4,6 +4,10 @@ project_dir = .
 input_file = main.py
 exec_directory = .
 icon = icon.png
+project_file =
+
+[python]
+packages = Nuitka[onefile]==4.1.1
 
 [qt]
 qml_files =
