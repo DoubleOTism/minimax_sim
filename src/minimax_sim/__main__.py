@@ -2,6 +2,7 @@
 The actual app entry point.
 
 Launched by scripts/run.sh, or directly with python -m minimax_sim
+The builds start it from deploy/main.py after the window with the settings.
 """
 
 import sys
@@ -21,7 +22,8 @@ ICON = Path(__file__).with_name("icon.svg")
 
 # Start the Qt application and show the main window
 def main() -> int:
-    app = QApplication(sys.argv)
+    # The builds already have an application, the launcher window needed it
+    app = QApplication.instance() or QApplication(sys.argv)
     app.setDesktopFileName("minimax-sim")
     app.setWindowIcon(QIcon(str(ICON)))
     theme.apply(app, config.THEME)

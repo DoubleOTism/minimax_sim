@@ -4,13 +4,11 @@
 
 Simulátor minimaxu a alfa-beta prořezávání. Semestrální práce 4IZ504.
 
-Python 3.12+ a PySide6. Testováno na Arch Linuxu + KDE Plasma + Wayland a na Windows (včetně instalace Pythonu skriptem).
-
 ## Stažení
 
 Hotové soubory pro Windows a Linux jsou v [Releases](https://github.com/DoubleOTism/minimax_sim/releases). Python ani nic jiného není potřeba.
 
-Na Windows se `minimax_sim.exe` spustí dvojklikem. Exe není podepsané, při prvním spuštění se proto ukáže SmartScreen, spustí se přes Další informace a Přesto spustit.
+`minimax_sim.exe` pro Windows není podepsané, při prvním spuštění se proto ukáže SmartScreen. Spustí se přes Další informace a Přesto spustit.
 
 Na Linuxu:
 
@@ -21,17 +19,11 @@ chmod +x minimax_sim-linux
 
 Potřebuje glibc 2.35 nebo novější (Ubuntu 22.04, Debian 12). Na X11 může chybět `libxcb-cursor0`.
 
-Start trvá pár sekund, soubor se nejdřív rozbalí do dočasné složky.
-
-Soubory vzniknou samy po pushnutí tagu `v*`, viz `.github/workflows/release.yml`. Ručně pro systém, na kterém se spouští:
-
-```sh
-pip install .
-cd deploy
-pyside6-deploy -c pysidedeploy.spec -f
-```
+Start trvá pár sekund, soubor se nejdřív rozbalí do dočasné složky. Pak se ukáže okno s nastavením (jazyk, motiv, okno, limity, předvolby), které se uloží do `%APPDATA%\minimax_sim\minimax_sim.ini` na Windows a do `~/.config/minimax_sim/minimax_sim.ini` na Linuxu. Po zaškrtnutí Příště nezobrazovat se aplikace spustí rovnou, okno se vrátí podržením Shiftu při spuštění nebo smazáním toho souboru.
 
 ## Spuštění ze zdrojového kódu
+
+Python 3.12+ a PySide6. Testováno na Arch Linuxu + KDE Plasma + Wayland a na Windows (včetně instalace Pythonu skriptem).
 
 Se systémovým Pythonem:
 
@@ -132,6 +124,16 @@ Na Windows:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+## Sestavení
+
+Soubory do Releases vzniknou samy po pushnutí tagu `v*`, viz `.github/workflows/release.yml`. Ručně pro systém, na kterém se spouští:
+
+```sh
+pip install .
+cd deploy
+pyside6-deploy -c pysidedeploy.spec -f
 ```
 
 ## Dokumentace

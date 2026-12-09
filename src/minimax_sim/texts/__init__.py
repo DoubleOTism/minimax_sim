@@ -1,21 +1,19 @@
 """
 User-facing texts.
 
-The language is picked once at startup from the MINIMAX_LANG environment variable read in config.py.
-Can be `cs` or `en`, default `cs`. Code always uses `texts.NAME`.
+The language comes from MINIMAX_LANG read in config.py. Can be `cs` or `en`, default `cs`.
+Code always uses `texts.NAME`.
+config.py is read only when the first text is used, so the launcher of the builds can import cs and en
+before it puts the chosen settings into the environment.
 """
-
-from minimax_sim import config
 
 from . import cs, en
 
 LANGUAGES = {"cs": cs, "en": en}
 
-if config.LANG not in LANGUAGES:
-    raise ValueError(f"Unknown MINIMAX_LANG {config.LANG!r}, use one of: {', '.join(LANGUAGES)}")
-_active = LANGUAGES[config.LANG]
 
-
-# Forward texts.NAME to the active language module
+# Forward texts.NAME to the language chosen in config.py
 def __getattr__(name: str) -> str:
-    return getattr(_active, name)
+    from minimax_sim import config
+
+    return getattr(LANGUAGES[config.LANG], name)

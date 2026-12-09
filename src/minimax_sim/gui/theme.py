@@ -1,10 +1,13 @@
 """
 Light or dark colours for the whole app, chosen by config.THEME.
 
-"system" leaves the colours to the desktop theme.
+"system" leaves the colours to the desktop theme, on Windows in dark mode it takes "dark".
 "light" and "dark" switch to the Fusion style from Qt and draws from the palette set here.
 """
 
+import sys
+
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
@@ -75,12 +78,27 @@ def _palette(colors: dict[QPalette.ColorRole, str], disabled_text: str) -> QPale
     return palette
 
 
+# Theme that is used for the configured one
+# The native style of Windows stays light also when Windows are in dark mode, so "system" takes "dark" there
+def resolve(theme: str, platform: str, scheme: Qt.ColorScheme) -> str:
+    if theme == "system" and platform == "win32" and scheme is Qt.ColorScheme.Dark:
+        return "dark"
+    return theme
+
+
+# Palette of the light or dark theme, None for "system"
+def palette_of(theme: str) -> QPalette | None:
+    if theme not in THEMES:
+        return None
+    return _palette(*THEMES[theme])
+
+
 # Set the colours of the whole app, call before any window is created
 def apply(app: QApplication, theme: str) -> None:
-    if theme == "system":
+    palette = palette_of(resolve(theme, sys.platform, app.styleHints().colorScheme()))
+    if palette is None:
         return
-    colors, disabled_text = THEMES[theme]
     app.setStyle("Fusion")
-    app.setPalette(_palette(colors, disabled_text))
+    app.setPalette(palette)
 
 

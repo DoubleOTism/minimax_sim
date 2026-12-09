@@ -21,6 +21,12 @@ Testy se pouští z kořene projektu. Testy GUI běží bez displeje, `tests/con
 
 ```
 minimax_sim/
+├── .github/workflows/
+│   └── release.yml             sestavení pro Windows a Linux po pushnutí tagu
+├── deploy/
+│   ├── main.py                 vstupní bod sestavení, nejdřív spustí launcher
+│   ├── pysidedeploy.spec       nastavení pyside6-deploy
+│   └── icon.ico, icon.png      ikona souboru sestavení
 ├── docs/
 │   ├── manual.md               tento manuál
 │   └── manual.en.md            anglická verze manuálu
@@ -34,7 +40,9 @@ minimax_sim/
 │       └── run.cmd             spustí run.ps1
 ├── src/minimax_sim/
 │   ├── __main__.py             vstupní bod, python -m minimax_sim
-│   ├── config.py               proměnné prostředí a výchozí hodnoty
+│   ├── config.py               čte nastavení z proměnných prostředí
+│   ├── settings.py             jména, výchozí a povolené hodnoty nastavení
+│   ├── launcher.py             okno s nastavením u sestavení
 │   ├── icon.svg                ikona okna
 │   ├── numbers.py              zápis čísel, nekonečna, ≤ a ≥
 │   ├── presets.py              vestavěné předvolby a čtení JSON
@@ -80,7 +88,7 @@ minimax_sim/
 
 Kód v `src/minimax_sim` je rozdělený do balíčků `core`, `session` a `gui`. V `core` jsou pravidla her a algoritmy, v `session` krokování jednoho běhu a v `gui` všechno, co používá Qt. Importuje se jen shora dolů, takže `core` a `session` jdou testovat bez okna.
 
-Nastavení z proměnných prostředí čte `config.py`. Texty v češtině a angličtině jsou v balíčku `texts`, předvolby v `presets.py` a zápis čísel, nekonečna a znaků ≤ a ≥ v `numbers.py`.
+Nastavení z proměnných prostředí čte `config.py`, jména proměnných, výchozí a povolené hodnoty jsou v `settings.py`. Texty v češtině a angličtině jsou v balíčku `texts`, předvolby v `presets.py` a zápis čísel, nekonečna a znaků ≤ a ≥ v `numbers.py`.
 
 Každá záložka má vlastní `SimulatorPage` a `Controller`. Lišta dole ovládá tu, která je zrovna vidět. Při přepnutí záložky se zastaví přehrávání a nabídky v liště převezmou volby kontroleru nové záložky. Signály nabídek jsou při tom zablokované, jinak by se běh spustil znovu.
 
@@ -168,6 +176,8 @@ Soubor s vlastními předvolbami popisuje readme. Pokud je v něm chyba, aplikac
 
 Proměnné se nastavují v `scripts/run.sh` a `scripts\windows\run.ps1`, kde jsou připravené zakomentované. Špatná hodnota skončí při startu chybou s vysvětlením problému.
 
+Sestavení z `deploy/` místo toho ukáže při startu okno z `launcher.py` se stejnými volbami. Uloží je přes `QSettings` do profilu uživatele (`%APPDATA%\minimax_sim\minimax_sim.ini` na Windows, `~/.config/minimax_sim/minimax_sim.ini` na Linuxu) a před importem `config.py` je zapíše do proměnných prostředí, takže zbytek aplikace o launcheru neví. Okno se ukazuje při každém startu, dokud se nezaškrtne Příště nezobrazovat, Shift při startu ho vrátí. `launcher.py` nesmí importovat `config.py`, hlídá to `test_launcher.py`. Spuštění ze zdrojového kódu okno nikdy neukáže.
+
 Celá hra piškvorek od prázdné desky má 549 946 uzlů, takže se nekreslí. Se sloučenými symetriemi má 58 524 uzlů a nakreslit jde.
 
 ## Přidání hry
@@ -188,7 +198,7 @@ U algoritmu s novým druhem uzlu, třeba u expectimaxu s uzly náhody, je práce
 
 ## Texty
 
-Jazyk vybere `texts/__init__.py` při startu podle `MINIMAX_LANG`. Nový text patří do obou souborů pod stejným jménem a se stejnými `{...}`, jinak spadne `test_texts.py`.
+Jazyk vybere `texts/__init__.py` podle `MINIMAX_LANG` až při prvním použití textu, launcher tak může použít `texts.cs` a `texts.en` dřív, než se přečte `config.py`. Nový text patří do obou souborů pod stejným jménem a se stejnými `{...}`, jinak spadne `test_texts.py`.
 
 ## Testy
 

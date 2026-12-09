@@ -21,6 +21,12 @@ Run the tests from the project root. GUI tests run without a display, `tests/con
 
 ```
 minimax_sim/
+├── .github/workflows/
+│   └── release.yml             builds for Windows and Linux when a tag is pushed
+├── deploy/
+│   ├── main.py                 entry point of the builds, starts the launcher first
+│   ├── pysidedeploy.spec       settings of pyside6-deploy
+│   └── icon.ico, icon.png      file icon of the builds
 ├── docs/
 │   ├── manual.md               Czech manual
 │   └── manual.en.md            this manual
@@ -34,7 +40,9 @@ minimax_sim/
 │       └── run.cmd             starts run.ps1
 ├── src/minimax_sim/
 │   ├── __main__.py             entry point, python -m minimax_sim
-│   ├── config.py               environment variables and defaults
+│   ├── config.py               reads the settings from environment variables
+│   ├── settings.py             names, defaults and allowed values of the settings
+│   ├── launcher.py             settings window of the builds
 │   ├── icon.svg                window icon
 │   ├── numbers.py              how numbers, infinity, ≤ and ≥ are written
 │   ├── presets.py              built-in presets and reading the JSON file
@@ -80,7 +88,7 @@ minimax_sim/
 
 The code in `src/minimax_sim` is split into the packages `core`, `session` and `gui`. `core` has the game rules and the algorithms, `session` steps through one run and `gui` has everything that uses Qt. Imports only go from the top down, so `core` and `session` can be tested without a window.
 
-`config.py` reads the settings from environment variables. Czech and English texts are in the `texts` package, presets in `presets.py`, and the way numbers, infinity, ≤ and ≥ are written is in `numbers.py`.
+`config.py` reads the settings from environment variables, the names of the variables, the defaults and the allowed values are in `settings.py`. Czech and English texts are in the `texts` package, presets in `presets.py`, and the way numbers, infinity, ≤ and ≥ are written is in `numbers.py`.
 
 Each tab has its own `SimulatorPage` and `Controller`. The toolbar at the bottom controls the one that is shown. Switching tabs stops the playback and the toolbar drop-downs take over the options of the new tab's controller. Their signals are blocked meanwhile, otherwise the run would start again.
 
@@ -168,6 +176,8 @@ The file with custom presets is described in the readme. If it has an error, the
 
 The variables are set in `scripts/run.sh` and `scripts\windows\run.ps1`, where they are ready as commented-out lines. A wrong value stops the app on start with an error that explains the problem.
 
+The builds from `deploy/` show a window from `launcher.py` with the same choices at the start instead. It saves them with `QSettings` in the profile of the user (`%APPDATA%\minimax_sim\minimax_sim.ini` on Windows, `~/.config/minimax_sim/minimax_sim.ini` on Linux) and puts them into environment variables before `config.py` is imported, so the rest of the app does not know about the launcher. The window shows at every start until Do not show next time is checked, Shift held at the start shows it again. `launcher.py` must not import `config.py`, `test_launcher.py` checks that. A run from the source never shows the window.
+
 The whole tic-tac-toe game from the empty board has 549 946 nodes, so it is not drawn. With merged symmetries it has 58 524 nodes and can be drawn.
 
 ## Adding a game
@@ -188,7 +198,7 @@ An algorithm with a new kind of node, such as expectimax with chance nodes, is m
 
 ## Texts
 
-`texts/__init__.py` picks the language on start from `MINIMAX_LANG`. A new text goes into both files under the same name and with the same `{...}`, otherwise `test_texts.py` fails.
+`texts/__init__.py` picks the language from `MINIMAX_LANG` only when the first text is used, so the launcher can use `texts.cs` and `texts.en` before `config.py` is read. A new text goes into both files under the same name and with the same `{...}`, otherwise `test_texts.py` fails.
 
 ## Tests
 

@@ -4,15 +4,11 @@
 
 Step-by-step simulator of minimax and alpha-beta pruning. Seminar project for 4IZ504 at the Prague University of Economics and Business.
 
-Python 3.12+ and PySide6. Tested on Arch Linux with KDE Plasma on Wayland and on Windows (including the Python install done by the setup script).
-
-The interface is in Czech by default. For English, uncomment `MINIMAX_LANG=en` in `scripts/run.sh` or `scripts\windows\run.ps1`.
-
 ## Download
 
 Ready files for Windows and Linux are in [Releases](https://github.com/DoubleOTism/minimax_sim/releases). No Python or anything else is needed.
 
-On Windows `minimax_sim.exe` starts with a double click. The exe is not signed, so SmartScreen shows up the first time, run it through More info and Run anyway.
+`minimax_sim.exe` for Windows is not signed, so SmartScreen shows up the first time. Run it through More info and Run anyway.
 
 On Linux:
 
@@ -23,17 +19,13 @@ chmod +x minimax_sim-linux
 
 Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12). On X11 `libxcb-cursor0` may be missing.
 
-Starting takes a few seconds, the file first unpacks itself into a temporary folder. The builds start in Czech, for English set `MINIMAX_LANG=en` in the environment.
-
-The files are built when a `v*` tag is pushed, see `.github/workflows/release.yml`. By hand, for the system it runs on:
-
-```sh
-pip install .
-cd deploy
-pyside6-deploy -c pysidedeploy.spec -f
-```
+Starting takes a few seconds, the file first unpacks itself into a temporary folder. Then a settings window shows up (language, theme, window, limits, presets), the settings are saved in `%APPDATA%\minimax_sim\minimax_sim.ini` on Windows and in `~/.config/minimax_sim/minimax_sim.ini` on Linux. With Do not show next time checked the app starts at once, holding Shift at the start or deleting that file brings the window back.
 
 ## Running from source
+
+Python 3.12+ and PySide6. Tested on Arch Linux with KDE Plasma on Wayland and on Windows (including the Python install done by the setup script).
+
+The interface is in Czech by default. For English, uncomment `MINIMAX_LANG=en` in `scripts/run.sh` or `scripts\windows\run.ps1`.
 
 With the system Python:
 
@@ -134,6 +126,16 @@ On Windows:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+## Building
+
+The files in Releases are built when a `v*` tag is pushed, see `.github/workflows/release.yml`. By hand, for the system it runs on:
+
+```sh
+pip install .
+cd deploy
+pyside6-deploy -c pysidedeploy.spec -f
 ```
 
 ## Documentation
