@@ -156,21 +156,22 @@ def test_move_order_presets_right_to_left():
     assert len(leaves(events)) == 7
 
 
-# The sample file in the repository loads and its position keeps the boards off
+# The sample file in the repository loads and its position turns the boards off
 def test_example_file_loads():
     loaded = presets.load(str(Path(__file__).parent.parent / "presets.example.json"))
-    assert not loaded.boards[-1].boards_in_nodes
+    assert loaded.boards[-1].boards_in_nodes is False
 
 
-# Choosing a preset with boards_in_nodes turns the boards on, a preset without it leaves them as they are
-def test_preset_turns_boards_on(qt_app):
+# boards_in_nodes true turns the boards on, false turns them off, a preset without it leaves them as they are
+def test_preset_turns_boards_on_and_off(qt_app):
     source = BoardSource([
         presets.BoardPreset("Plain", "... ... ...", 2),
         presets.BoardPreset("Boards", "... ... ...", 2, merge_symmetric=True, boards_in_nodes=True),
+        presets.BoardPreset("No boards", "... ... ...", 2, merge_symmetric=True, boards_in_nodes=False),
     ])
     shown = []
-    for index in (0, 1, 0):
+    for index in (0, 1, 0, 2, 0):
         source.preset_box.setCurrentIndex(index)
         source._preset_chosen()
         shown.append(source.boards_box.isChecked())
-    assert shown == [False, True, True]
+    assert shown == [False, True, True, False, False]

@@ -101,7 +101,7 @@ Obě části jsou nepovinné. V `trees` je strom v Rosenově zápisu jako výše
 - `depth_limit` je limit hloubky, `null` znamená bez limitu
 - `prefer_fast` je „rychlejší výhra má vyšší hodnotu“, když chybí, je zapnuté
 - `merge_symmetric` je „sloučit symetrické tahy“, když chybí, je vypnuté
-- `boards_in_nodes` zapne volbu „Zobrazit desky v uzlech“ v panelu, když chybí, je vypnuté. Volbu jen zapíná, předvolba bez něj ji nevypne
+- `boards_in_nodes` je „Zobrazit desky v uzlech“, když chybí, volba zůstane, jak je
 
 Soubor se zapne v `scripts/run.sh` přes `MINIMAX_PRESETS`.
 

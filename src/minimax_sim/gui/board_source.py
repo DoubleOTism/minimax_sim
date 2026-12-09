@@ -237,8 +237,8 @@ class BoardSource(QWidget):
         preset = self.preset_box.currentData()
         self._set_up(preset)
         self.request_load()
-        if preset.boards_in_nodes:
-            self.boards_box.setChecked(True)
+        if preset.boards_in_nodes is not None:
+            self.boards_box.setChecked(preset.boards_in_nodes)
 
     # Put a preset on the board and into the settings, without loading it
     def _set_up(self, preset: BoardPreset) -> None:

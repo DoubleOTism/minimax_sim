@@ -103,7 +103,7 @@ Both parts are optional. `trees` holds trees in Rosen's notation as above. `tict
 - `depth_limit` is the depth limit, `null` means no limit
 - `prefer_fast` is "A faster win is worth more", on when left out
 - `merge_symmetric` is "Merge symmetric moves", off when left out
-- `boards_in_nodes` turns on "Show boards in nodes" in the panel, off when left out. It only turns the option on, a preset without it does not turn it off
+- `boards_in_nodes` is "Show boards in nodes", when left out the option stays as it is
 
 The file is turned on in `scripts/run.sh` with `MINIMAX_PRESETS`.
 
