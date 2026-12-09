@@ -13,9 +13,13 @@ from PySide6.QtTest import QTest
 
 from minimax_sim import texts
 from minimax_sim.core.games.tictactoe import TicTacToe
+from minimax_sim.gui import tree_view
+from minimax_sim.gui.board_source import BoardSource
 from minimax_sim.gui.board_view import BoardItem
+from minimax_sim.gui.simulator_page import SimulatorPage
 from minimax_sim.gui.tree_source import TreeSource
 from minimax_sim.gui.tree_view import OPTIMAL_LINE_COLOR, TreeView
+from minimax_sim.presets import BoardPreset
 from minimax_sim.session.controller import Algorithm, Controller
 from tests.helpers import board
 
@@ -112,6 +116,21 @@ def double_click(view: TreeView, node) -> None:
     QTest.mouseDClick(view.viewport(), Qt.MouseButton.LeftButton, pos=point)
 
 
+# View of a tic-tac-toe tree with pictures of its nodes, drawn at the current step of the controller
+def board_view(controller: Controller, show_bounds: bool) -> TreeView:
+    view = TreeView()
+    view.node_picture = lambda node: BoardItem(controller.node_state(node), controller.node_move(node))
+    view.resize(800, 600)
+    view.show()
+    view.draw(controller.layout(), controller.snapshot(), show_bounds)
+    return view
+
+
+# Whether a node is drawn expanded, as a board
+def has_board(view: TreeView, node) -> bool:
+    return any(isinstance(item, BoardItem) for item in view._shapes[node].childItems())
+
+
 # A double click on a reached tic-tac-toe node draws its board in place of the node, another one folds it
 # A node the search has not reached cannot be expanded
 # An expanded node stays expanded through the next steps and looks the same as one expanded at the last step
@@ -126,22 +145,9 @@ def test_double_click_expands_node(qt_app, algorithm):
     last = controller.total_steps - 1
     show_bounds = algorithm is Algorithm.ALPHABETA
 
-    # View that draws the tree at the current step from scratch
-    def new_view():
-        view = TreeView()
-        view.node_picture = lambda node: BoardItem(controller.node_state(node), controller.node_move(node))
-        view.resize(800, 600)
-        view.show()
-        view.draw(controller.layout(), controller.snapshot(), show_bounds)
-        return view
-
-    # Whether a node is drawn expanded, as a board
-    def has_board(view, node):
-        return any(isinstance(item, BoardItem) for item in view._shapes[node].childItems())
-
     # Before the start nothing is reached
     controller.seek(-1)
-    stepped = new_view()
+    stepped = board_view(controller, show_bounds)
     double_click(stepped, ())
     assert not has_board(stepped, ())
 
@@ -155,7 +161,7 @@ def test_double_click_expands_node(qt_app, algorithm):
         controller.seek(position)
         stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
 
-    fresh = new_view()
+    fresh = board_view(controller, show_bounds)
     double_click(fresh, ())
     double_click(fresh, (0,))
     assert picture(stepped) == picture(fresh)
@@ -166,10 +172,89 @@ def test_double_click_expands_node(qt_app, algorithm):
     controller.seek(-1)
     stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
     assert not has_board(stepped, ())
-    assert picture(stepped) == picture(new_view())
+    assert picture(stepped) == picture(board_view(controller, show_bounds))
 
 
-# The abstract tree has no picture of its nodes, a double click leaves the tree as it is
+# With expand_all every node shows its board from the start, the board of a node not reached is empty
+# Stepping there and back looks the same as a tree drawn anew at that step
+# A double click changes nothing and turning it off folds every node back
+@pytest.mark.parametrize("algorithm", list(Algorithm))
+def test_expand_all_expands_every_node(qt_app, algorithm):
+    game = TicTacToe(board("XOX .O. X.."))
+    controller = Controller()
+    controller.load(game, game.initial_state())
+    controller.set_algorithm(algorithm)
+    controller.to_end()
+    last = controller.total_steps - 1
+    show_bounds = algorithm is Algorithm.ALPHABETA
+
+    controller.seek(-1)
+    stepped = board_view(controller, show_bounds)
+    stepped.set_expand_all(True)
+    for position in [*range(-1, last + 1), last // 2, -1, last]:
+        controller.seek(position)
+        stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
+        statuses = tree_view._statuses(controller.layout(), controller.snapshot())
+        for node, status in statuses.items():
+            assert has_board(stepped, node), (position, node)
+            assert stepped._pictures[node].blank == (status in tree_view.NOT_REACHED), (position, node)
+        fresh = board_view(controller, show_bounds)
+        fresh.set_expand_all(True)
+        fresh.draw(controller.layout(), controller.snapshot(), show_bounds)
+        assert picture(stepped) == picture(fresh), position
+
+    before = picture(stepped)
+    double_click(stepped, ())
+    assert picture(stepped) == before
+
+    stepped.set_expand_all(False)
+    stepped.draw(controller.layout(), controller.snapshot(), show_bounds)
+    assert not any(has_board(stepped, node) for node in controller.layout().nodes)
+    assert picture(stepped) == picture(board_view(controller, show_bounds))
+
+
+# A tree larger than MAX_EXPANDED_NODES is left as it is and a double click still works there
+def test_expand_all_skips_large_trees(qt_app, monkeypatch):
+    game = TicTacToe(board("XOX .O. X.."))
+    controller = Controller()
+    controller.load(game, game.initial_state())
+    controller.to_end()
+    monkeypatch.setattr(tree_view, "MAX_EXPANDED_NODES", len(controller.layout().nodes) - 1)
+    view = board_view(controller, False)
+    view.set_expand_all(True)
+    view.draw(controller.layout(), controller.snapshot(), False)
+    assert view.has_pictures() and not view.fits_expand_all()
+    assert not any(has_board(view, node) for node in controller.layout().nodes)
+    double_click(view, ())
+    assert has_board(view, ())
+
+
+# The check box in the tic-tac-toe panel expands all nodes at once and folds them again
+# In a tree larger than MAX_EXPANDED_NODES it is greyed out
+def test_panel_turns_boards_on(qt_app, monkeypatch):
+    page = SimulatorPage(BoardSource([BoardPreset("Empty", "... ... ...", 2, merge_symmetric=True)]))
+    page.resize(1200, 800)
+    page.show()
+    page.controller.to_end()
+    page.refresh()
+    view = page.tree_view
+    assert not any(has_board(view, node) for node in view._shapes)
+
+    page.source.boards_box.setChecked(True)
+    assert all(has_board(view, node) for node in view._shapes)
+    page.controller.to_start()
+    page.refresh()
+    assert all(has_board(view, node) for node in view._shapes)
+    page.source.boards_box.setChecked(False)
+    assert not any(has_board(view, node) for node in view._shapes)
+
+    assert page.source.boards_box.isEnabled()
+    monkeypatch.setattr(tree_view, "MAX_EXPANDED_NODES", len(view._shapes) - 1)
+    page.refresh()
+    assert not page.source.boards_box.isEnabled()
+
+
+# The abstract tree has no picture of its nodes, a double click and expand_all leave the tree as it is
 def test_abstract_tree_does_not_expand(qt_app, rosen):
     controller = Controller()
     controller.load(rosen, rosen.initial_state())
@@ -180,6 +265,10 @@ def test_abstract_tree_does_not_expand(qt_app, rosen):
     view.draw(controller.layout(), controller.snapshot(), False)
     before = picture(view)
     double_click(view, (0,))
+    assert picture(view) == before
+    assert not view.has_pictures()
+    view.set_expand_all(True)
+    view.draw(controller.layout(), controller.snapshot(), False)
     assert picture(view) == before
 
 

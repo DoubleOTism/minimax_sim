@@ -7,7 +7,7 @@ and an expanded node of the tree is drawn as the board itself.
 The cell of the last move is highlighted.
 """
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QFont, QPainter, QPaintEvent, QPalette, QPen
 from PySide6.QtWidgets import QApplication, QGraphicsItem, QStyleOptionGraphicsItem, QWidget
 
@@ -54,6 +54,13 @@ class BoardItem(QGraphicsItem):
         super().__init__()
         self._board = board
         self._last_move = last_move
+        self.blank = False
+
+    # Empty board instead of the position, for a node the search has not reached yet
+    def set_blank(self, blank: bool) -> None:
+        if blank != self.blank:
+            self.blank = blank
+            self.update()
 
     # Called by Qt for the area the item draws in, the whole board
     def boundingRect(self) -> QRectF:
@@ -62,7 +69,10 @@ class BoardItem(QGraphicsItem):
     # Called by Qt whenever the item needs to be drawn, widget is None when the scene is rendered into an image
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
         palette = widget.palette() if widget is not None else QApplication.palette()
-        paint_board(painter, palette, self._board, self._last_move, ITEM_CELL_SIZE)
+        if self.blank:
+            paint_board(painter, palette, EMPTY_BOARD, None, ITEM_CELL_SIZE)
+        else:
+            paint_board(painter, palette, self._board, self._last_move, ITEM_CELL_SIZE)
 
 
 # Draw a board with its top left corner at 0, 0, size is the side of one cell
@@ -87,9 +97,10 @@ def paint_board(painter: QPainter, palette: QPalette, board: Board, last_move: i
     painter.setBrush(Qt.BrushStyle.NoBrush)
     half = GRID_LINE_WIDTH / 2
     painter.drawRect(QRectF(half, half, 3 * size - GRID_LINE_WIDTH, 3 * size - GRID_LINE_WIDTH))
+    # Inner lines end at the outer frame, they do not stick out of it
     for line in (1, 2):
-        painter.drawLine(line * size, 0, line * size, 3 * size)
-        painter.drawLine(0, line * size, 3 * size, line * size)
+        painter.drawLine(QPointF(line * size, half), QPointF(line * size, 3 * size - half))
+        painter.drawLine(QPointF(half, line * size), QPointF(3 * size - half, line * size))
 
 
 # The same board as an HTML table, for the bubble over a node

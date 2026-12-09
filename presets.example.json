@@ -3,6 +3,12 @@
         "Malý strom se zápornými čísly": "(((-2 4) (6 -5)) ((-7 1) (3 -6)))"
     },
     "tictactoe": {
-        "Střed proti rohu, limit 3": {"board": "O.. .X. ...", "depth_limit": 3, "prefer_fast": true}
+        "Střed proti rohu, limit 3": {
+            "board": "O.. .X. ...",
+            "depth_limit": 3,
+            "prefer_fast": true,
+            "merge_symmetric": false,
+            "boards_in_nodes": false
+        }
     }
 }

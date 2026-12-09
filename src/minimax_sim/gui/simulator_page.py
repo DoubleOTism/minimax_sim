@@ -28,6 +28,7 @@ ARROW_WIDTH = 14
 # request_load() that sends the first game, show_message() for problems,
 # show_node() that shows the position in a node, node_picture() that draws it in an expanded node
 # and node_tooltip() for the bubble over a node
+# A source with boards in nodes also has the boards_in_nodes_changed signal and show_boards_fit()
 class SimulatorPage(QWidget):
     # Sent after a new game was loaded, the window then refreshes the toolbar and the status bar
     loaded = Signal()
@@ -38,6 +39,7 @@ class SimulatorPage(QWidget):
         self.controller = Controller()
         self.source = source
         source.game_requested.connect(self._load)
+        self._has_boards = hasattr(source, "boards_in_nodes_changed")
 
         # Tree in the middle, side panel on the right, between them a thin button that hides the panel
         self.tree_view = TreeView()
@@ -59,6 +61,8 @@ class SimulatorPage(QWidget):
         row.addWidget(self.panel_button)
         row.addWidget(self.side_panel, PANEL_SHARE)
 
+        if self._has_boards:
+            source.boards_in_nodes_changed.connect(self._boards_in_nodes_changed)
         source.request_load()
 
     # Hide or show the side panel, the arrow points to where the panel goes on the next click
@@ -76,9 +80,16 @@ class SimulatorPage(QWidget):
         else:
             show_bounds = self.controller.algorithm is Algorithm.ALPHABETA
             self.tree_view.draw(layout, snapshot, show_bounds)
+        if self._has_boards:
+            self.source.show_boards_fit(self.tree_view.fits_expand_all())
         self.source.show_node(*self._node_position(_shown_node(snapshot)))
         self.side_panel.show_step(self.controller.explanation())
         self.side_panel.show_stats(self.controller.stats(), self.controller.algorithm)
+
+    # Expand every node with its board, or fold them all back
+    def _boards_in_nodes_changed(self, show: bool) -> None:
+        self.tree_view.set_expand_all(show)
+        self.refresh()
 
     # Start a new run over the game, a tree too big to draw is reported in the source
     def _load(self, game: Game, depth_limit: int | None) -> None:

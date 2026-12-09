@@ -126,7 +126,7 @@ Changing the algorithm, the pruning rule or the order drops the run and starts f
 
 An edge and its move label belong to the child they lead to. Edges are drawn first, then labels and nodes last, so the nodes cover the ends of the edges.
 
-A double click replaces a reached node with a picture of its position, which the game input provides in `node_picture`. When a step back makes the node unreached again, it folds back. A new game cancels all expansions.
+A double click replaces a reached node with a picture of its position, which the game input provides in `node_picture`. When a step back makes the node unreached again, it folds back. A new game cancels all expansions. The Show boards in nodes option in the tic-tac-toe panel (`expand_all`) expands all nodes of the tree at once, but only in a tree of at most `MAX_EXPANDED_NODES` nodes, otherwise it is greyed out. A node the search has not reached has an empty board (`BoardItem.set_blank`), the position shows when the search gets there. A double click does nothing while it is on and turning it off folds all nodes. A tic-tac-toe preset with `boards_in_nodes` can turn it on, a preset never turns it off.
 
 After zooming by hand the scroll area grows by half the window on every side, so even the outermost leaf can be moved to the middle. With following turned on the view keeps the active node in sight, after the end of the run the end of the optimal line.
 

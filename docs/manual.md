@@ -126,7 +126,7 @@ Změna algoritmu, konvence prořezávání nebo směru zahodí běh a začne od 
 
 Hrana a popisek tahu patří potomku, do kterého vedou. Nejdříve se vykreslí hrany, následně popisky a nakonec uzly, aby uzly zakryly konce hran.
 
-Dvojklik nahradí dosažený uzel obrázkem pozice, který dodá vstup hry v `node_picture`. Když se uzel krokem zpět stane znovu nedosaženým, sbalí se. Nová hra rozbalení zruší.
+Dvojklik nahradí dosažený uzel obrázkem pozice, který dodá vstup hry v `node_picture`. Když se uzel krokem zpět stane znovu nedosaženým, sbalí se. Nová hra rozbalení zruší. Volba Zobrazit desky v uzlech v panelu piškvorek (`expand_all`) rozbalí hned všechny uzly stromu, ale jen ve stromu do `MAX_EXPANDED_NODES` uzlů, jinak je zašedlá. Uzel, kam prohledávání nedošlo, má prázdnou desku (`BoardItem.set_blank`), pozice se v něm ukáže, až do něj prohledávání dojde. Dvojklik je s ní bez účinku a její vypnutí sbalí všechny uzly. Zapnout ji může i předvolba piškvorek s `boards_in_nodes`, vypnout ji předvolba nikdy nemůže.
 
 Po ručním přiblížení se plocha pro posouvání rozšíří o polovinu okna na každou stranu, takže jde dostat doprostřed i krajní list. Se zapnutým sledováním drží pohled aktivní uzel v záběru, po konci běhu konec optimální linie.
 

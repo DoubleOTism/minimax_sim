@@ -2,6 +2,7 @@
 Input of tic-tac-toe, shown at the top of the side panel.
 
 A preset fills the board, the depth limit and the scoring at once.
+A preset can also turn on the boards in all nodes of the tree, it never turns them off.
 
 The starting position can also be clicked on a 3x3 board.
 Each click changes the cell from empty to X, from X to O and from O back to empty.
@@ -9,7 +10,8 @@ Each click changes the cell from empty to X, from X to O and from O back to empt
 Who moves follows from the marks, X always starts.
 
 Below the input the panel shows the position in the current node of the tree
-and what the numbers in the nodes mean.
+and what the numbers in the nodes mean, and the option to show the boards in all nodes.
+Unlike the search settings it applies at once, without loading the position again.
 """
 
 from PySide6.QtCore import Qt, Signal
@@ -34,6 +36,8 @@ from minimax_sim.core.games.tictactoe import Board, TicTacToe, board_from_text, 
 from minimax_sim.core.search import is_leaf
 from minimax_sim.gui.board_view import BoardItem, BoardView, board_html
 from minimax_sim.gui.help_button import help_button
+from minimax_sim.gui.tree_view import MAX_EXPANDED_NODES
+from minimax_sim.numbers import number_text
 from minimax_sim.presets import BoardPreset
 
 # Side of one cell of the clickable board in pixels
@@ -53,6 +57,9 @@ MAX_DEPTH_LIMIT = 9
 class BoardSource(QWidget):
     # Sent with the game and its depth limit, None means no limit
     game_requested = Signal(object, object)
+
+    # Sent when the boards in nodes are turned on or off, the page redraws the tree
+    boards_in_nodes_changed = Signal(bool)
 
     # presets fill the drop-down, the first one is set up on start
     def __init__(self, presets: list[BoardPreset]) -> None:
@@ -138,7 +145,8 @@ class BoardSource(QWidget):
         # The question mark in the corner explains what the numbers in the nodes mean,
         # its text follows the scoring of the loaded game and is set on every load
         node_group = QGroupBox(texts.NODE_GROUP)
-        node_row = QHBoxLayout(node_group)
+        node_column = QVBoxLayout(node_group)
+        node_row = QHBoxLayout()
         self.node_board = BoardView(NODE_CELL_SIZE)
         node_row.addWidget(self.node_board)
         self.node_label = QLabel()
@@ -146,6 +154,12 @@ class BoardSource(QWidget):
         node_row.addWidget(self.node_label, 1)
         self.legend_help = help_button("")
         node_row.addWidget(self.legend_help, 0, Qt.AlignmentFlag.AlignTop)
+        node_column.addLayout(node_row)
+
+        # Boards in all nodes of the tree, only for a small tree, see show_boards_fit
+        self.boards_box = QCheckBox(texts.EXPAND_ALL)
+        self.boards_box.toggled.connect(self.boards_in_nodes_changed)
+        node_column.addLayout(_with_help(self.boards_box, texts.EXPAND_ALL_TIP))
         column.addWidget(node_group)
 
         # Game and depth limit that were sent last, the node texts are worked out from them
@@ -173,6 +187,12 @@ class BoardSource(QWidget):
         wins = texts.LEGEND_WINS_FAST if game.prefer_fast else texts.LEGEND_WINS_PLAIN
         self.legend_help.setToolTip(texts.LEGEND.format(wins=wins))
         self.game_requested.emit(game, self._depth_limit)
+
+    # Allow the boards in nodes only when the tree is small enough, the tooltip says why not
+    def show_boards_fit(self, fits: bool) -> None:
+        self.boards_box.setEnabled(fits)
+        tip = texts.EXPAND_ALL_TIP if fits else texts.EXPAND_ALL_TOO_BIG.format(limit=number_text(MAX_EXPANDED_NODES))
+        self.boards_box.setToolTip(tip)
 
     # Show a message under the load button, empty clears it
     def show_message(self, message: str) -> None:
@@ -214,8 +234,11 @@ class BoardSource(QWidget):
 
     # Set up the board and the settings of the chosen preset and load it
     def _preset_chosen(self) -> None:
-        self._set_up(self.preset_box.currentData())
+        preset = self.preset_box.currentData()
+        self._set_up(preset)
         self.request_load()
+        if preset.boards_in_nodes:
+            self.boards_box.setChecked(True)
 
     # Put a preset on the board and into the settings, without loading it
     def _set_up(self, preset: BoardPreset) -> None:

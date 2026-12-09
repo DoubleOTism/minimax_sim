@@ -3,6 +3,7 @@ Tests for the tree presets and the JSON file with extra ones.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from minimax_sim import presets, texts
 from minimax_sim.core.games.abstract_tree import AbstractTree
 from minimax_sim.core.games.tictactoe import TicTacToe, board_from_text
 from minimax_sim.core.search import alphabeta, minimax
+from minimax_sim.gui.board_source import BoardSource
 from minimax_sim.session.layout import layout
 from tests.helpers import leaves, principal_variation, prunes, run
 
@@ -55,7 +57,13 @@ def test_file_presets_are_appended(tmp_path):
         "trees": {"A": "((1 2) (3))", "B": "(5 6)"},
         "tictactoe": {
             "Corners": {"board": "X.. .O. ..X", "depth_limit": None},
-            "Empty": {"board": "... ... ...", "depth_limit": 2, "prefer_fast": False, "merge_symmetric": True},
+            "Empty": {
+                "board": "... ... ...",
+                "depth_limit": 2,
+                "prefer_fast": False,
+                "merge_symmetric": True,
+                "boards_in_nodes": True,
+            },
         },
     }
     path.write_text(json.dumps(content), encoding="utf-8")
@@ -64,7 +72,7 @@ def test_file_presets_are_appended(tmp_path):
     assert loaded.trees[len(presets.BUILT_IN) :] == [("A", "((1 2) (3))"), ("B", "(5 6)")]
     assert loaded.boards[len(presets.TICTACTOE_BUILT_IN) :] == [
         presets.BoardPreset("Corners", "X.. .O. ..X", None, True),
-        presets.BoardPreset("Empty", "... ... ...", 2, False, True),
+        presets.BoardPreset("Empty", "... ... ...", 2, False, True, True),
     ]
 
 
@@ -95,6 +103,7 @@ def test_file_with_one_part(tmp_path):
         '{"tictactoe": {"A": {"board": "... ... ...", "depth_limit": true}}}',
         '{"tictactoe": {"A": {"board": "... ... ...", "prefer_fast": "yes"}}}',
         '{"tictactoe": {"A": {"board": "... ... ...", "merge_symmetric": 1}}}',
+        '{"tictactoe": {"A": {"board": "... ... ...", "boards_in_nodes": "yes"}}}',
         '{"tictactoe": {"A": {"board": "XX. ... ..."}}}',
         '{"tictactoe": {"A": {"board": "X.."}}}',
     ],
@@ -145,3 +154,23 @@ def test_move_order_presets_right_to_left():
     worst = AbstractTree(presets.WORST_ORDER_TREE)
     events, _ = run(alphabeta(worst, worst.initial_state(), right_to_left=True))
     assert len(leaves(events)) == 7
+
+
+# The sample file in the repository loads and its position keeps the boards off
+def test_example_file_loads():
+    loaded = presets.load(str(Path(__file__).parent.parent / "presets.example.json"))
+    assert not loaded.boards[-1].boards_in_nodes
+
+
+# Choosing a preset with boards_in_nodes turns the boards on, a preset without it leaves them as they are
+def test_preset_turns_boards_on(qt_app):
+    source = BoardSource([
+        presets.BoardPreset("Plain", "... ... ...", 2),
+        presets.BoardPreset("Boards", "... ... ...", 2, merge_symmetric=True, boards_in_nodes=True),
+    ])
+    shown = []
+    for index in (0, 1, 0):
+        source.preset_box.setCurrentIndex(index)
+        source._preset_chosen()
+        shown.append(source.boards_box.isChecked())
+    assert shown == [False, True, True]

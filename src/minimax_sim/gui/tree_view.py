@@ -17,7 +17,10 @@ Edges carry the label of their move when the game has one, and a game can show
 a bubble with more about a node when the mouse stays over it.
 A game with a picture of its positions lets a double click expand a node the search has reached,
 the picture is then drawn in place of the node and the edges lead out of it.
-A node the search has not reached, also after going back, is never expanded.
+A node the search has not reached, also after going back, is folded again.
+With expand_all every node of the tree is expanded from the start, as long as the tree has at most
+MAX_EXPANDED_NODES nodes. A picture with set_blank() is then drawn empty in a node the search
+has not reached, the position shows when the search gets there.
 Colours come from the system theme, so the tree works in light and dark mode.
 """
 
@@ -103,10 +106,12 @@ FOLLOW_MARGIN = 2
 
 # Size of the picture in an expanded node, in pixels
 # Neighbouring leaves are X_SPACING node sizes apart, two expanded leaves must not overlap
-PICTURE_SIZE = 52
+PICTURE_SIZE = 46
 
 # Free space between the picture and the frame of an expanded node, in pixels
-FRAME_MARGIN = 3
+# The corners of the picture must stay inside the round corners of a MIN frame drawn with the double line,
+# that needs FRAME_RADIUS * (1 - 1 / sqrt(2)) + LINE_WIDTH pixels, about 5.5
+FRAME_MARGIN = 6
 
 # Radius of the round corners of an expanded MIN node, a MAX node keeps sharp corners
 FRAME_RADIUS = 12
@@ -114,7 +119,11 @@ FRAME_RADIUS = 12
 # Free space between an expanded node and its value below it, in pixels
 VALUE_GAP = 2
 
-# Statuses of nodes the search has not gone through, such a node cannot be expanded
+# Largest tree in which expand_all expands every node
+# The whole tree of depth 3 from the empty board without merged symmetries has 586 nodes
+MAX_EXPANDED_NODES = 600
+
+# Statuses of nodes the search has not gone through, such a node cannot be expanded by a double click
 NOT_REACHED = (Status.UNVISITED, Status.PRUNED)
 
 # Free space around the tree, from the centres of the outer nodes to the edge of the scene, in pixels
@@ -149,7 +158,10 @@ class TreeView(QGraphicsView):
         # Picture of the position in a node, drawn when the node is expanded, None if the game has none
         self.node_picture: Callable[[NodeId], QGraphicsItem | None] | None = None
 
-        # Nodes expanded by a double click, they stay expanded until the next tree
+        # Whether every node is expanded, only in a tree with at most MAX_EXPANDED_NODES nodes
+        self.expand_all = False
+
+        # Nodes expanded by a double click or by expand_all, they stay expanded until the next tree
         self._expanded: set[NodeId] = set()
 
         # Layout that is drawn and the last snapshot with show_bounds, None while nothing is drawn
@@ -164,6 +176,7 @@ class TreeView(QGraphicsView):
 
         # Patches of the background under the values of expanded nodes, they hide the edges under the value
         self._value_patches: dict[NodeId, QGraphicsRectItem] = {}
+        self._pictures: dict[NodeId, QGraphicsItem] = {}
 
         # How each node looked at the last step, see _update
         self._looks: dict[NodeId, tuple[Status, bool, str, bool]] = {}
@@ -231,7 +244,9 @@ class TreeView(QGraphicsView):
         layout_node = self._layout.nodes[node]
         center = self._position(self._layout, node)
         if node in self._expanded:
-            shape = self._add_frame(center, layout_node.is_max, self.node_picture(node))
+            picture = self.node_picture(node)
+            shape = self._add_frame(center, layout_node.is_max, picture)
+            self._pictures[node] = picture
         else:
             rect = QRectF(center.x() - NODE_SIZE / 2, center.y() - NODE_SIZE / 2, NODE_SIZE, NODE_SIZE)
             shape = self.scene().addRect(rect) if layout_node.is_max else self.scene().addEllipse(rect)
@@ -246,6 +261,7 @@ class TreeView(QGraphicsView):
     def _redraw_node(self, node: NodeId) -> None:
         self.scene().removeItem(self._shapes[node])
         self._value_patches.pop(node, None)
+        self._pictures.pop(node, None)
         self._looks.pop(node, None)
         self._add_node(node)
 
@@ -254,10 +270,17 @@ class TreeView(QGraphicsView):
     def _update(self, snapshot: Snapshot, show_bounds: bool) -> None:
         statuses = _statuses(self._layout, snapshot)
 
-        # A step back can leave an expanded node unreached again, it folds back into a plain node
-        for node in [node for node in self._expanded if statuses[node] in NOT_REACHED]:
-            self._expanded.remove(node)
-            self._redraw_node(node)
+        # With expand_all every node gets its picture, reached or not
+        # Otherwise a step back can leave an expanded node unreached again, it folds back into a plain node
+        if self._expands_all():
+            for node in statuses:
+                if node not in self._expanded:
+                    self._expanded.add(node)
+                    self._redraw_node(node)
+        else:
+            for node in [node for node in self._expanded if statuses[node] in NOT_REACHED]:
+                self._expanded.remove(node)
+                self._redraw_node(node)
 
         # Optimal line from the root, empty until the run is over
         line = set(snapshot.principal_variation)
@@ -298,6 +321,9 @@ class TreeView(QGraphicsView):
         center = shape.boundingRect().center()
         x = center.x() - size.width() / 2
         patch = self._value_patches.get(node)
+        set_blank = getattr(self._pictures.get(node), "set_blank", None)
+        if set_blank is not None:
+            set_blank(status in NOT_REACHED)
         if patch is None:
             value.setBrush(palette.highlightedText() if status is Status.ACTIVE else palette.text())
             value.setPos(x, center.y() - size.height() / 2)
@@ -320,6 +346,31 @@ class TreeView(QGraphicsView):
             faded = status in (Status.UNVISITED, Status.PRUNED)
             text.setBrush(palette.placeholderText() if faded else palette.text())
 
+    # Turn expanding every node on or off, turning it off folds all expanded nodes
+    def set_expand_all(self, expand: bool) -> None:
+        self.expand_all = expand
+        if expand or self._layout is None:
+            return
+        for node in list(self._expanded):
+            self._expanded.remove(node)
+            self._redraw_node(node)
+
+    # Whether a tree is drawn
+    def has_tree(self) -> bool:
+        return self._layout is not None
+
+    # Whether the game of the drawn tree has a picture of its positions, so its nodes can be expanded
+    def has_pictures(self) -> bool:
+        return self.has_tree() and self.node_picture is not None and self.node_picture(()) is not None
+
+    # Whether the drawn tree is small enough for expand_all
+    def fits_expand_all(self) -> bool:
+        return self.has_tree() and len(self._layout.nodes) <= MAX_EXPANDED_NODES
+
+    # Whether expand_all is on and applies to the tree that is drawn
+    def _expands_all(self) -> bool:
+        return self.expand_all and self.has_pictures() and self.fits_expand_all()
+
     # Remove everything drawn, used when there is no tree to show
     def clear_tree(self) -> None:
         self._clear_scene()
@@ -335,6 +386,7 @@ class TreeView(QGraphicsView):
         self._shapes.clear()
         self._values.clear()
         self._value_patches.clear()
+        self._pictures.clear()
         self._looks.clear()
         self._bounds = []
 
@@ -374,10 +426,11 @@ class TreeView(QGraphicsView):
 
     # Called by Qt for a double click, it expands a reached node with a picture or folds it back
     # Only that node is drawn again, so it is quick also in a large tree
+    # With expand_all every node is expanded already, a double click does nothing
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.accept()
         node = self._node_at(event.position().toPoint())
-        if node is None:
+        if node is None or self._expands_all():
             return
         if node in self._expanded:
             self._expanded.remove(node)
