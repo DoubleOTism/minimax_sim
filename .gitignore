@@ -3,3 +3,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+deploy/deployment/
+deploy/*.bin
+deploy/*.exe

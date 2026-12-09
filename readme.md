@@ -6,7 +6,24 @@ Simulátor minimaxu a alfa-beta prořezávání. Semestrální práce 4IZ504.
 
 Python 3.12+ a PySide6. Testováno na Arch Linuxu + KDE Plasma + Wayland a na Windows (včetně instalace Pythonu skriptem).
 
-## Spuštění
+## Stažení
+
+Hotová sestavení jsou v [Releases](https://github.com/DoubleOTism/minimax_sim/releases), nic se neinstaluje:
+
+- Windows: `minimax_sim.exe`, spustí se dvojklikem. Exe není podepsané, takže Windows při prvním spuštění ukážou SmartScreen. Spustí se přes „Další informace“ a „Přesto spustit“.
+- Linux: `minimax_sim-linux`, před prvním spuštěním `chmod +x minimax_sim-linux`. Potřebuje glibc 2.35 a novější (Ubuntu 22.04, Debian 12 a novější). Na X11 může chybět `libxcb-cursor0` (Ubuntu, Debian) nebo `xcb-util-cursor` (Arch).
+
+Soubor se při každém spuštění nejdřív rozbalí do dočasné složky, start proto pár sekund trvá. Sestavení používá výchozí nastavení z `config.py`, jiné hodnoty jdou nastavit proměnnými prostředí jako v `scripts/run.sh`.
+
+Sestavení vznikne samo po pushnutí tagu `v*` (třeba `v1.0`) na GitHub, viz `.github/workflows/release.yml`. Ručně jde stejné sestavení udělat pro systém, na kterém se spouští:
+
+```sh
+pip install . zstandard
+cd deploy
+pyside6-deploy -c pysidedeploy.spec -f
+```
+
+## Spuštění ze zdrojového kódu
 
 Se systémovým Pythonem:
 
@@ -71,7 +88,8 @@ Aby se strom nebo pozice nabízely v předvolbách při každém spuštění, da
       "board": "O.. .X. ...",
       "depth_limit": 3,
       "prefer_fast": true,
-      "merge_symmetric": false
+      "merge_symmetric": false,
+      "boards_in_nodes": false
     }
   }
 }
@@ -83,6 +101,7 @@ Obě části jsou nepovinné. V `trees` je strom v Rosenově zápisu jako výše
 - `depth_limit` je limit hloubky, `null` znamená bez limitu
 - `prefer_fast` je „rychlejší výhra má vyšší hodnotu“, když chybí, je zapnuté
 - `merge_symmetric` je „sloučit symetrické tahy“, když chybí, je vypnuté
+- `boards_in_nodes` zapne volbu „Zobrazit desky v uzlech“ v panelu, když chybí, je vypnuté. Volbu jen zapíná, předvolba bez něj ji nevypne
 
 Soubor se zapne v `scripts/run.sh` přes `MINIMAX_PRESETS`.
 

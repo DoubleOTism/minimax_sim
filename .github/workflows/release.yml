@@ -1,0 +1,88 @@
+# Builds the Windows exe and the Linux binary for a pushed tag and attaches them to a GitHub release
+# Tags come from Gitea through the push mirror, GitHub adds the source code archives to the release itself
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: "3.13"
+  # pyside6-deploy of this version picks the Nuitka version that works with it
+  PYSIDE_VERSION: "6.12.1"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          # The oldest Ubuntu image, the binary then runs on systems with glibc 2.35 or newer
+          # GitHub removes it on 17 April 2027, after that ubuntu-24.04
+          - os: ubuntu-22.04
+            built: minimax_sim.bin
+            asset: minimax_sim-linux
+          - os: windows-latest
+            built: minimax_sim.exe
+            asset: minimax_sim.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y patchelf ccache
+
+      # zstandard lets Nuitka compress the single file
+      - name: Install the app
+        run: pip install . "PySide6==${{ env.PYSIDE_VERSION }}" zstandard
+
+      - name: Windows icon and no console window
+        if: runner.os == 'Windows'
+        shell: python
+        working-directory: deploy
+        run: |
+          import configparser
+
+          spec = configparser.ConfigParser()
+          spec.read("pysidedeploy.spec")
+          spec["app"]["icon"] = "icon.ico"
+          spec["nuitka"]["extra_args"] += " --windows-console-mode=disable"
+          with open("pysidedeploy.spec", "w") as file:
+              spec.write(file)
+
+      - name: Build
+        working-directory: deploy
+        run: pyside6-deploy -c pysidedeploy.spec -f --no-warn
+
+      - name: Name the file
+        shell: bash
+        run: mv "deploy/${{ matrix.built }}" "${{ matrix.asset }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
