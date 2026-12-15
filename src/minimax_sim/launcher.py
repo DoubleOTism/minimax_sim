@@ -4,6 +4,7 @@ Window with the settings, shown by the builds made by pyside6-deploy before the 
 The settings are saved in the profile of the user and passed to the app as environment variables,
 config.py then reads them the same way as with scripts/run.sh. A run from the source never shows the window.
 The window shows at every start until "Do not show next time" is checked, Shift held at the start shows it again.
+Wayland tells the state of the keys only to a window with the focus, so there a small window shows before Shift is read.
 
 Outside of the core, session and gui layers, the app does not know about it.
 config.py must not be imported here, it has to read the environment only after the launcher has set it.
@@ -13,8 +14,9 @@ import os
 import sys
 from collections.abc import MutableMapping
 from pathlib import Path
+from types import ModuleType
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -25,6 +27,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QSpinBox,
@@ -46,6 +49,9 @@ MAX_LIMIT = 2**31 - 1
 
 # Window icon, the same as of the app
 ICON = Path(__file__).with_name("icon.svg")
+
+# Longest wait for the focus of the small window on Wayland, in milliseconds
+FOCUS_WAIT = 1000
 
 
 # Settings file in the profile of the user, in AppData on Windows and in ~/.config on Linux
@@ -69,12 +75,57 @@ def set_environment(store: QSettings, environ: MutableMapping[str, str]) -> None
             environ.pop(setting.env, None)
 
 
+# Texts in the saved language
+def texts_of(store: QSettings) -> ModuleType:
+    return LANGUAGES.get(saved(store, settings.LANG), LANGUAGES[settings.LANG.default])
+
+
+# Whether Shift is held at the start
+# On Wayland only a window with the focus learns the state of the keys, so it is read in a small window there
+def shift_held(app: QApplication, text: str) -> bool:
+    if app.platformName() == "wayland":
+        return shift_in_window(app, text, FOCUS_WAIT)
+    return _shift(app)
+
+
+# Whether Shift is held right now, as far as Qt knows
+def _shift(app: QApplication) -> bool:
+    return bool(app.queryKeyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+
+
+# Show a small window with the text until it gets the focus, at most for wait milliseconds,
+# and read Shift while the window is still open, closing it makes Qt forget the state of the keys
+def shift_in_window(app: QApplication, text: str, wait: int) -> bool:
+    window = QLabel(text)
+    window.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+    window.setMargin(20)
+    loop = QEventLoop()
+    timer = QTimer()
+    timer.setSingleShot(True)
+    timer.timeout.connect(loop.quit)
+
+    def focus_changed(focus) -> None:
+        if focus is not None:
+            loop.quit()
+
+    app.focusWindowChanged.connect(focus_changed)
+    window.show()
+    if app.focusWindow() is None:
+        timer.start(wait)
+        loop.exec()
+    app.processEvents()
+    shift = _shift(app)
+    timer.stop()
+    app.focusWindowChanged.disconnect(focus_changed)
+    window.close()
+    return shift
+
+
 # Show the window when it is on or Shift is held, then put the settings into the environment
 # Returns False when the window was closed without starting the app
 def launch(app: QApplication, store: QSettings) -> bool:
     app.setWindowIcon(QIcon(str(ICON)))
-    shift = bool(app.queryKeyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
-    if store.value(SHOW_KEY, True, type=bool) or shift:
+    if store.value(SHOW_KEY, True, type=bool) or shift_held(app, texts_of(store).LAUNCHER_STARTING):
         dialog = LauncherDialog(store, app)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return False
@@ -88,7 +139,7 @@ class LauncherDialog(QDialog):
     def __init__(self, store: QSettings, app: QApplication) -> None:
         super().__init__()
         self._store = store
-        self._texts = texts = LANGUAGES.get(saved(store, settings.LANG), LANGUAGES[settings.LANG.default])
+        self._texts = texts = texts_of(store)
         self.setWindowTitle(texts.LAUNCHER_TITLE)
 
         self.language = self._choice(settings.LANG, (texts.LAUNCHER_CS, texts.LAUNCHER_EN))

@@ -176,7 +176,7 @@ Soubor s vlastními předvolbami popisuje readme. Pokud je v něm chyba, aplikac
 
 Proměnné se nastavují v `scripts/run.sh` a `scripts\windows\run.ps1`, kde jsou připravené zakomentované. Špatná hodnota skončí při startu chybou s vysvětlením problému.
 
-Sestavení z `deploy/` místo toho ukáže při startu okno z `launcher.py` se stejnými volbami. Uloží je přes `QSettings` do profilu uživatele (`%APPDATA%\minimax_sim\minimax_sim.ini` na Windows, `~/.config/minimax_sim/minimax_sim.ini` na Linuxu) a před importem `config.py` je zapíše do proměnných prostředí, takže zbytek aplikace o launcheru neví. Okno se ukazuje při každém startu, dokud se nezaškrtne Příště nezobrazovat, Shift při startu ho vrátí. `launcher.py` nesmí importovat `config.py`, hlídá to `test_launcher.py`. Spuštění ze zdrojového kódu okno nikdy neukáže.
+Sestavení z `deploy/` místo toho ukáže při startu okno z `launcher.py` se stejnými volbami. Uloží je přes `QSettings` do profilu uživatele (`%APPDATA%\minimax_sim\minimax_sim.ini` na Windows, `~/.config/minimax_sim/minimax_sim.ini` na Linuxu) a před importem `config.py` je zapíše do proměnných prostředí, takže zbytek aplikace o launcheru neví. Okno se ukazuje při každém startu, dokud se nezaškrtne Příště nezobrazovat, Shift při startu ho vrátí. Na Waylandu se stav kláves dozví jen okno s fokusem, proto se tam před čtením Shiftu na chvíli ukáže malé okno Spouštím…, nejdéle na sekundu. `launcher.py` nesmí importovat `config.py`, hlídá to `test_launcher.py`. Spuštění ze zdrojového kódu okno nikdy neukáže.
 
 Celá hra piškvorek od prázdné desky má 549 946 uzlů, takže se nekreslí. Se sloučenými symetriemi má 58 524 uzlů a nakreslit jde.
 

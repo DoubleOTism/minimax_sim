@@ -76,3 +76,16 @@ def test_launch(qt_app, store, monkeypatch):
     monkeypatch.setattr(launcher.LauncherDialog, "exec", lambda dialog: pytest.fail("the window must not show"))
     assert launcher.launch(qt_app, store)
     assert launcher.os.environ["MINIMAX_LANG"] == "cs"
+
+
+# Outside of Wayland Shift is read at once, without any window
+def test_shift_without_wayland(qt_app, monkeypatch):
+    monkeypatch.setattr(launcher, "shift_in_window", lambda *args: pytest.fail("no window outside of Wayland"))
+    assert qt_app.platformName() != "wayland"
+    assert not launcher.shift_held(qt_app, "Starting…")
+
+
+# The small window waits at most for the given time and closes, even when no window gets the focus
+def test_shift_in_window_closes_window(qt_app):
+    assert not launcher.shift_in_window(qt_app, "Starting…", 50)
+    assert not [widget for widget in qt_app.topLevelWidgets() if widget.isVisible()]
